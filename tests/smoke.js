@@ -65,6 +65,45 @@ for(const [name,dev] of views){
       await pg.selectOption('#rx_lang',l);ok((await pg.textContent('#paperbox')).includes(word),'language '+l)}
     await pg.selectOption('#rx_lang','mr');
     await click('#modal [data-a=close]');
+    // brand name over generic
+    await pg.fill('[data-rx="0"][data-rf="brand"]','Telma 40');
+    // custom dose ½-0-½ and "once in 15 days"
+    await pg.selectOption('[data-rx="0"][data-rf="freq"]','__custom');
+    await pg.fill('.cust[data-rf="freq"]','1/2-0-1/2');await pg.press('.cust[data-rf="freq"]','Enter');
+    ok(await pg.inputValue('[data-rx="0"][data-rf="freq"]')==='½-0-½','custom dose saved as ½-0-½');
+    await pg.selectOption('[data-rx="1"][data-rf="freq"]','Once in 15 days');
+    await pg.selectOption('[data-rx="1"][data-rf="dur"]','__custom');await pg.fill('.cust[data-rf="dur"]','until potassium is normal');await pg.press('.cust[data-rf="dur"]','Enter');
+    await click('.actions [data-a=preview]');
+    let pap=await pg.textContent('#paperbox');
+    ok(pap.includes('Telma 40')&&await pg.textContent('#paperbox .gen')==='Tab. Telmisartan 40 mg','brand printed with generic below');
+    ok(pap.includes('½-0-½')&&pap.includes('सकाळी ½')&&pap.includes('रात्री ½'),'half-tablet dose printed and translated');
+    ok(pap.includes('दर 15 दिवसांनी एकदा'),'once in 15 days translated');
+    ok(pap.includes('until potassium is normal')&&await pg.isVisible('#tr_box >> text=English only'),'custom duration printed, flagged for translation');
+    // what to print
+    ok(pap.includes('Investigations'),'lab table printed by default');
+    await pg.uncheck('[data-pp=labs]');await pg.check('[data-pp=graphs]');await pg.uncheck('[data-pp=adv]');
+    pap=await pg.textContent('#paperbox');
+    ok(!pap.includes('Investigations')&&!pap.includes('Advice')&&await pg.isVisible('#paperbox .pcharts svg'),'print choices respected');
+    await click('#modal [data-a=close]');await click('.actions [data-a=preview]');
+    ok(!(await pg.isChecked('[data-pp=labs]')),'print choices remembered');
+    await pg.check('[data-pp=labs]');await pg.uncheck('[data-pp=graphs]');await pg.check('[data-pp=adv]');
+    await click('#modal [data-a=close]');
+    // lab graphs
+    await pg.fill('#lab_date','2026-10-01');await click('[data-a=addCol]');await pg.fill('[data-lab="2026-10-01"][data-k=cr]','2.0');
+    await click('[data-a=labView][data-v=graphs]');
+    ok(await pg.$$eval('.chart svg path',e=>e.length)>=1,'creatinine trend line drawn');
+    await pg.click('.chart .hit >> nth=0',{force:true});ok(/01\/10\/2026: 2.0 mg\/dL/.test(await pg.textContent('.chart .tip')),'tap a dot shows its value');
+    await click('[data-a=labView][data-v=table]');
+    // separate lab trend report + its PDF
+    await click('[data-a=labReport]');
+    ok((await pg.textContent('#modal .paper')).includes('Lab trend report')&&await pg.isVisible('#modal .paper .pcharts svg'),'lab report with graphs');
+    await click('#modal [data-a=pdf][data-kind=lab]');
+    await pg.waitForFunction(()=>/Ready|could not/.test(document.querySelector('#pdf_st').textContent),null,{timeout:30000});
+    ok(/Ready: Labs_/.test(await pg.textContent('#pdf_st')),'lab report PDF');
+    await click('#modal [data-a=close]');
+    await click('.actions [data-a=whatsapp]');
+    ok((await pg.inputValue('#wa_txt')).includes('Telma 40 (Tab. Telmisartan 40 mg)'),'brand in WhatsApp message');
+    await click('#modal [data-a=close]');
     await click('.actions [data-a=whatsapp]');
     ok((await pg.inputValue('#wa_txt')).includes('जेवणानंतर'),'WhatsApp message in Marathi');
     await click('#modal [data-a=close]');
