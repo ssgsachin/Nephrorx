@@ -107,6 +107,7 @@ td.new input{background:var(--accent-soft)}
 .pp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.pp summary{cursor:pointer;font-weight:600}
 .ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px;margin-top:8px}
 .paper .gen{font-size:11px;color:#333;font-weight:400}
+.paper .lt2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.paper .lt2 table{font-size:11px}
 .paper .pcharts{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.paper .pch{display:flex;gap:6px;align-items:baseline;font-size:11px;margin-bottom:2px}.paper .pch .hint{color:#555;font-size:10px}.paper .pch .last{margin-left:auto;font-weight:700}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .sugg button{border:1px dashed var(--line);background:var(--panel);border-radius:6px;padding:4px 9px;cursor:pointer;font-size:13px}
@@ -628,13 +629,30 @@ function labHTML(){const s=db.settings,p=P(cur.pid);
    ${s.footer?`<div class="foot">${esc(s.footer)}</div>`:''}</div>`}
 /* ---------- what to print ---------- */
 const PRINT_PARTS=[['vitals','Vitals'],['cc','Complaints'],['hx','Past history'],['dx','Diagnosis'],['labs','Lab trend table'],['graphs','Lab graphs'],['rx','Medicines'],['adv','Advice'],['tests','Tests before next visit'],['next','Next visit'],['links','Website & QR code'],['foot','Footer note']];
-function printOpts(){return Object.assign({vitals:true,cc:true,hx:true,dx:true,labs:true,graphs:false,rx:true,adv:true,tests:true,next:true,links:true,foot:true,labN:5},db.settings.print||{})}
+function printOpts(){return Object.assign({vitals:true,cc:true,hx:true,dx:true,labs:true,graphs:false,rx:true,adv:true,tests:true,next:true,links:true,foot:true,labN:5,labRows:'all',labCompact:false},db.settings.print||{})}
 function printPanel(){const pr=printOpts();return `<details class="pp" open><summary>What to print</summary><div class="ppgrid">
   ${PRINT_PARTS.map(([k,l])=>`<label class="chk"><input type="checkbox" data-pp="${k}" ${pr[k]?'checked':''}>${l}</label>`).join('')}
-  <label class="chk">Lab dates on prescription <select class="inp" data-pp="labN" style="width:auto;padding:4px 8px">${[1,2,3,5,8].map(n=>`<option${pr.labN==n?' selected':''}>${n}</option>`).join('')}</select></label></div>
+  <label class="chk">Lab dates on prescription <select class="inp" data-pp="labN" style="width:auto;padding:4px 8px">${[1,2,3,5,8].map(n=>`<option${pr.labN==n?' selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="chk">Lab rows <select class="inp" data-pp="labRows" style="width:auto;padding:4px 8px">${[['all','All tests with values'],['abn','Only abnormal results'],['pick','Only tests I choose']].map(([v,l])=>`<option value="${v}"${pr.labRows===v?' selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="chk"><input type="checkbox" data-pp="labCompact" ${pr.labCompact?'checked':''}>Compact lab table (two columns side by side)</label></div>
+  <div id="pp_pick">${pickChips()}</div>
   <p class="hint" style="margin:6px 0 0">Your choices are remembered for the next prescriptions.</p></details>`}
+function printTests(){return db.settings.printTests||['cr','egfr','urea','na','k','hb']}
+function pickChips(){const pr=printOpts();if(pr.labRows!=='pick'||!cur.pid)return '';const p=P(cur.pid);const sel=printTests();
+  const have=allTests().filter(t=>Object.keys(p.labs).some(d=>labVal(p,d,t.k)));
+  return `<p class="hint" style="margin:8px 0 4px">Tap the tests to print (remembered for every patient):</p><div class="chips">${have.map(t=>`<button class="chip${sel.includes(t.k)?' on':''}" data-a="ppTest" data-k="${t.k}">${esc(t.l)}</button>`).join('')}</div>`}
+function rxLabRows(p,dates,tests,pr){
+  if(pr.labRows==='abn')return tests.filter(t=>dates.some(d=>flag(t,labVal(p,d,t.k))));
+  if(pr.labRows==='pick'){const sel=printTests();return tests.filter(t=>sel.includes(t.k))}
+  return tests}
+function rxLabBlock(p,dates,tests,pr){if(pr.labCompact&&tests.length>3){const h=Math.ceil(tests.length/2);return `<div class="lt2">${labTable(p,dates,tests.slice(0,h))}${labTable(p,dates,tests.slice(h))}</div>`}
+  return labTable(p,dates,tests)}
 /* ---------- custom doses / translations of your own text ---------- */
 const CUSTOM_V='__custom';
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function doPrint(kind){if(cur.draft)touchVisit();
+  if(!framed&&!isIOS){$('#printArea').innerHTML=kind==='lab'?labHTML():rxHTML();window.print()}
+  else pdfFlow(kind,'print')}
 function normFreq(s){s=String(s||'').trim();if(/^[\d½¼¾\/\s.-]+$/.test(s))s=s.replace(/\s+/g,'').replace(/1\/2/g,'½').replace(/1\/4/g,'¼').replace(/3\/4/g,'¾');return s}
 function cacheOf(t,lang){return lang==='en'||!t?'':((db.settings.trans||{})[lang]||{})[t]||''}
 function untranslated(v,lang){if(lang==='en')return [];const out=new Set();
@@ -652,7 +670,7 @@ function rxHTML(langOverride){
   const H=k=>TR.en[k]+(loc?` <span class="loc">· ${esc(L[k])}</span>`:'');
   const sub=t=>t?`<div class="sub">${esc(t)}</div>`:'';const lo=t=>loc&&t?`<div class="loc">${esc(t)}</div>`:'';
   const pr=printOpts();const dates=Object.keys(p.labs).sort().filter(d=>allTests().some(t=>labVal(p,d,t.k))).slice(-(+pr.labN||5));
-  const tests=allTests().filter(t=>dates.some(d=>labVal(p,d,t.k)));
+  const tests=rxLabRows(p,dates,allTests().filter(t=>dates.some(d=>labVal(p,d,t.k))),pr);
   const vit=[['BP',v.vitals.bp,'mmHg'],['Pulse',v.vitals.pulse,'/min'],['Weight',v.vitals.wt,'kg'],['Height',v.vitals.ht,'cm'],['BMI',bmi(v),''],['SpO₂',v.vitals.spo2,'%'],['RBS',v.vitals.rbs,'mg/dL']].filter(x=>x[1]);
   const usesFreq=v.rx.some(r=>/^[\d½]/.test(r.freq));
   return `<div class="paper" lang="${lang==='en'?'en':lang}"${loc?` style="font-family:var(--f-body),'${LFONT[lang]}'"`:''}>
@@ -662,7 +680,7 @@ function rxHTML(langOverride){
    ${pr.cc&&v.complaints.trim()?`<h4>Complaints</h4><div>${esc(tidy(v.complaints)).replace(/\n/g,'<br>')}</div>`:''}
    ${pr.hx&&(p.history||'').trim()?`<h4>Past history</h4><div>${esc(tidy(p.history)).replace(/\n/g,'<br>')}</div>`:''}
    ${pr.dx&&v.diagnosis.length?`<h4>${H('hdx')}</h4><div>${v.diagnosis.map(esc).join(' · ')}</div>`:''}
-   ${pr.labs&&tests.length?`<h4>Investigations</h4>${labTable(p,dates,tests)}
+   ${pr.labs&&tests.length?`<h4>Investigations</h4>${rxLabBlock(p,dates,tests,pr)}
      <div class="legend">eGFR by CKD-EPI 2021 (creatinine). ↑ above, ↓ below the usual range.</div>`:''}
    ${pr.graphs&&paperCharts(p,4)?`<h4>Trends</h4>${paperCharts(p,4)}`:''}
    ${pr.rx&&v.rx.length?`<div class="rxsym">℞ <span style="font-family:inherit;font-size:13px;font-weight:600">${H('hrx')}</span></div><table><thead><tr><th style="width:24px">#</th><th>Medicine</th><th>Dose${loc?`<div class="loc">${esc(L.hhow)}</div>`:''}</th><th>When</th><th>Duration${loc?`<div class="loc">${esc(L.hdur)}</div>`:''}</th></tr></thead><tbody>
@@ -884,8 +902,8 @@ async function makePdf(html){
   }finally{host.remove()}
 }
 function pdfName(){const p=P(cur.pid),v=curVisit();return `Rx_${p.name.replace(/[^A-Za-z0-9]+/g,'_')}_${dmy(v.date).replace(/\//g,'-')}.pdf`}
-async function pdfFlow(kind){const lab=kind==='lab';
-  openModal(`<h3>${lab?'Lab report PDF':'Prescription PDF'}</h3><p id="pdf_st">Making the A4 PDF…</p><div class="row" id="pdf_act"></div><div class="mrow"><button class="btn" data-a="close">Close</button></div>`);
+async function pdfFlow(kind,purpose){const lab=kind==='lab',pr=purpose==='print';
+  openModal(`<h3>${pr?(lab?'Print lab report':'Print prescription'):lab?'Lab report PDF':'Prescription PDF'}</h3><p id="pdf_st">Making the A4 PDF…</p><div class="row" id="pdf_act"></div><div class="mrow"><button class="btn" data-a="close">Close</button></div>`);
   try{
     const blob=await makePdf(lab?labHTML():rxHTML());lastPdf={blob,name:lab?pdfName().replace(/^Rx_/,'Labs_'):pdfName()};
     if(!$('#pdf_st'))return;
@@ -893,8 +911,9 @@ async function pdfFlow(kind){const lab=kind==='lab';
     const canShare=!framed&&file&&navigator.canShare&&navigator.canShare({files:[file]});
     const kb=Math.max(1,Math.round(blob.size/1024));
     $('#pdf_st').textContent=`Ready: ${lastPdf.name} (${kb} KB).`;
-    if(canShare||dl)$('#pdf_act').innerHTML=`<button class="btn pri" data-a="pdfShare">Share or save the PDF</button><span class="hint">In the share sheet, choose WhatsApp and then the patient.</span>`;
-    else if(!framed){const u=URL.createObjectURL(blob);$('#pdf_act').innerHTML=`<a class="btn pri" href="${u}" download="${esc(lastPdf.name)}">Download the PDF</a><span class="hint">Then attach it in the patient’s WhatsApp chat.</span>`}
+    if(canShare||dl)$('#pdf_act').innerHTML=pr?`<button class="btn pri" data-a="pdfShare">Print</button><span class="hint">In the menu that opens, tap <b>Print</b>, choose your printer, then Print. (Saved PDFs can also be printed from the Files app.)</span>`
+      :`<button class="btn pri" data-a="pdfShare">Share or save the PDF</button><span class="hint">In the share sheet, choose WhatsApp and then the patient.</span>`;
+    else if(!framed){const u=URL.createObjectURL(blob);$('#pdf_act').innerHTML=pr?`<a class="btn pri" href="${u}" target="_blank" rel="noopener">Open the PDF to print</a><span class="hint">Then use the share or print button of the PDF viewer.</span>`:`<a class="btn pri" href="${u}" download="${esc(lastPdf.name)}">Download the PDF</a><span class="hint">Then attach it in the patient’s WhatsApp chat.</span>`}
     else $('#pdf_act').innerHTML='<span class="hint">Saving files is not available in this view. Open the app in Safari or the Claude app.</span>';
   }catch(e){if($('#pdf_st'))$('#pdf_st').textContent='The PDF could not be made. Check the internet connection and try again.'}
 }
@@ -1146,10 +1165,10 @@ document.addEventListener('click',e=>{
   case 'labView':labView=b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderLabs();break;
   case 'gsel':{const k=b.dataset.k;const sel=graphSel().slice();const i=sel.indexOf(k);i<0?sel.push(k):sel.splice(i,1);db.settings.graphTests=sel;save();renderGraphs();break}
   case 'labReport':openModal(`<div class="row" style="justify-content:space-between"><h3>Lab trend report</h3><div class="row">
-      <button class="btn pri" data-a="pdf" data-kind="lab">PDF</button>${framed?'':'<button class="btn" data-a="printLab">Print</button>'}<button class="btn" data-a="close">Close</button></div></div>
+      <button class="btn pri" data-a="pdf" data-kind="lab">PDF</button><button class="btn" data-a="printLab">Print</button><button class="btn" data-a="close">Close</button></div></div>
       <p class="hint">All report dates with the graphs you picked in the Graphs view. Print it only when you need it; it is separate from the prescription.</p>
       <div style="overflow-x:auto">${labHTML()}</div>`,true);break;
-  case 'printLab':$('#printArea').innerHTML=labHTML();window.print();break;
+  case 'printLab':doPrint('lab');break;
   case 'addDrugFree':{const t=$('#drug_q').value.trim();if(!t)return;const d=[t,'1-0-0','After food','1 month'];db.settings.myDrugs.unshift(d);addRx(d);break}
   case 'rxDel':v.rx.splice(+b.dataset.i,1);touchVisit();renderRx();break;
   case 'rxUp':{const i=+b.dataset.i;if(i>0){[v.rx[i-1],v.rx[i]]=[v.rx[i],v.rx[i-1]];touchVisit();renderRx()}break}
@@ -1164,12 +1183,13 @@ document.addEventListener('click',e=>{
   case 'saveTpl2':{const n=$('#tpl_name').value.trim();if(!n)return;db.settings.templates.push({id:uid(),name:n,rx:v.rx.map(r=>[r.drug,r.freq,r.timing,r.dur,r.brand||'']),advice:v.advice.slice(),dx:v.diagnosis.slice()});save();closeModal();renderSheet();setStatus('Template saved');break}
   case 'preview':if(cur.draft)touchVisit();openModal(`<div class="row" style="justify-content:space-between"><h3>Prescription preview</h3><div class="row">
       <select class="inp" id="rx_lang" style="width:auto" aria-label="Language for the patient">${Object.entries(LANGS).map(([k,n])=>`<option value="${k}"${k===rxLang(p)?' selected':''}>${k==='en'?n:'English + '+n}</option>`).join('')}</select>
-      <button class="btn pri" data-a="pdf">PDF for WhatsApp</button>${framed?'':'<button class="btn" data-a="print">Print</button>'}<button class="btn" data-a="whatsapp">WhatsApp text</button><button class="btn" data-a="close">Close</button></div></div>
+      <button class="btn pri" data-a="pdf">PDF for WhatsApp</button><button class="btn" data-a="print">Print</button><button class="btn" data-a="whatsapp">WhatsApp text</button><button class="btn" data-a="close">Close</button></div></div>
       <p class="hint">“PDF for WhatsApp” makes an A4 PDF of exactly this page and opens your iPad’s share sheet, so you can pick WhatsApp and the patient.</p>
       ${printPanel()}<div id="tr_box"></div><div style="overflow-x:auto" id="paperbox">${rxHTML()}</div>`,true);ensureFont(rxLang(p));showTrBox();break;
   case 'pdf':pdfFlow(b.dataset.kind);break;
   case 'pdfShare':sharePdf();break;
-  case 'print':$('#printArea').innerHTML=rxHTML();window.print();break;
+  case 'print':doPrint('rx');break;
+  case 'ppTest':{const sel=printTests().slice();const i=sel.indexOf(b.dataset.k);i<0?sel.push(b.dataset.k):sel.splice(i,1);db.settings.printTests=sel;save();$('#pp_pick').innerHTML=pickChips();const pb=$('#paperbox');if(pb)pb.innerHTML=rxHTML();break}
   case 'whatsapp':{if(cur.draft)touchVisit();let ph=(p.phone||'').replace(/\D/g,'');if(ph.length===10)ph='91'+ph;
     openModal(`<h3>Send on WhatsApp</h3><label class="f">Message (you can edit it)<textarea class="inp" id="wa_txt" rows="14">${esc(waText())}</textarea></label>
      <div class="row">${ph?`<a class="btn pri" id="wa_go" href="https://wa.me/${ph}?text=" target="_blank" rel="noopener">Open WhatsApp chat with ${esc(p.phone)}</a>`:'<span class="hint">Add the patient’s mobile number to open WhatsApp directly.</span>'}
@@ -1223,7 +1243,7 @@ document.addEventListener('change',e=>{const t=e.target;
     r[t.dataset.rf]=val||({freq:'1-0-0',timing:'After food',dur:'1 month'}[t.dataset.rf]);noteDrug(r);touchVisit();renderRx();return}
   if(t.dataset.rx&&t.tagName==='SELECT'){const r=curVisit().rx[+t.dataset.rx];r[t.dataset.rf]=t.value;noteDrug(r);touchVisit()}
   if(t.dataset.rx&&(t.dataset.rf==='brand'||t.dataset.rf==='drug')){const r=curVisit().rx[+t.dataset.rx];if(r&&r.drug){if(!drugPool().some(d=>d[0]===r.drug))db.settings.myDrugs.unshift([r.drug,r.freq,r.timing,r.dur]);noteDrug(r)}}
-  if(t.dataset.pp){const o=printOpts();o[t.dataset.pp]=t.type==='checkbox'?t.checked:+t.value;db.settings.print=o;save();const b=$('#paperbox');if(b)b.innerHTML=rxHTML()}
+  if(t.dataset.pp){const o=printOpts();const k=t.dataset.pp;o[k]=t.type==='checkbox'?t.checked:(k==='labN'?+t.value:t.value);db.settings.print=o;save();const b=$('#paperbox');if(b)b.innerHTML=rxHTML();const pk=$('#pp_pick');if(pk)pk.innerHTML=pickChips()}
   if(t.id==='tpl'&&t.value){const tp=db.settings.templates.find(x=>x.id===t.value),v=curVisit();const have=new Set(v.rx.map(r=>r.drug));
     tp.rx.forEach(r=>{if(!have.has(r[0]))v.rx.push({brand:r[4]||'',drug:r[0],freq:r[1],timing:r[2],dur:r[3],note:''})});
     (tp.advice||[]).forEach(a=>{const s=typeof a==='number'?ADVICE[a]:a;if(s&&!v.advice.includes(s))v.advice.push(s)});(tp.dx||[]).forEach(d=>{if(!v.diagnosis.includes(d))v.diagnosis.push(d)});touchVisit();t.value='';renderRx();renderAdvice();renderDx();setStatus('Template applied: '+tp.name)}

@@ -39,6 +39,13 @@ for(const [name,dev] of views){
   await click('.actions [data-a=preview]');await click('#modal [data-a=pdf]');
   await pg.waitForFunction(()=>/Ready|could not/.test(document.querySelector('#pdf_st').textContent),null,{timeout:30000});
   ok(/Ready/.test(await pg.textContent('#pdf_st')),'PDF created');
+  if(name.startsWith('ipad')){
+    // on iPad, Print makes the PDF and opens the share menu (Print is in it)
+    await click('#modal [data-a=close]');await click('.actions [data-a=preview]');await click('#modal [data-a=print]');
+    await pg.waitForFunction(()=>/Ready|could not/.test(document.querySelector('#pdf_st').textContent),null,{timeout:30000});
+    ok(/Ready/.test(await pg.textContent('#pdf_st'))&&/print/i.test(await pg.textContent('#pdf_act')),'iPad print goes through the PDF');
+    await click('#modal [data-a=close]');
+  }
   // reload keeps data
   await pg.reload();ok(await pg.isVisible('text=Test Patient'),'data kept after reload');
   if(name==='laptop'){
@@ -87,6 +94,23 @@ for(const [name,dev] of views){
     await click('#modal [data-a=close]');await click('.actions [data-a=preview]');
     ok(!(await pg.isChecked('[data-pp=labs]')),'print choices remembered');
     await pg.check('[data-pp=labs]');await pg.uncheck('[data-pp=graphs]');await pg.check('[data-pp=adv]');
+    // fewer investigation rows
+    await pg.selectOption('[data-pp=labRows]','pick');
+    for(const k of ['urea','na','k','hb','egfr'])await pg.click(`#pp_pick [data-k=${k}]`).catch(()=>{});
+    let lt=await pg.textContent('#paperbox .lt');
+    ok(lt.includes('S. Creatinine')&&!lt.includes('Haemoglobin')&&!lt.includes('Potassium'),'only chosen lab rows printed');
+    await pg.selectOption('[data-pp=labRows]','abn');
+    ok(!(await pg.textContent('#paperbox .lt')).includes('Sodium'),'normal results left out');
+    await pg.selectOption('[data-pp=labRows]','all');await pg.check('[data-pp=labCompact]');
+    ok(await pg.isVisible('#paperbox .lt2'),'compact two-column lab table');
+    await pg.uncheck('[data-pp=labCompact]');
+    // printing on a computer uses the browser's print
+    await pg.evaluate(()=>{window.__printed=0;window.print=()=>{window.__printed++}});
+    await click('#modal [data-a=print]');
+    ok(await pg.evaluate(()=>window.__printed)===1,'print opens the print window');
+    await pg.emulateMedia({media:'print'});
+    ok(await pg.isVisible('#printArea .paper')&&!(await pg.isVisible('#layout')),'only the prescription prints');
+    await pg.emulateMedia({media:'screen'});
     await click('#modal [data-a=close]');
     // lab graphs
     await pg.fill('#lab_date','2026-10-01');await click('[data-a=addCol]');await pg.fill('[data-lab="2026-10-01"][data-k=cr]','2.0');
