@@ -107,6 +107,8 @@ td.new input{background:var(--accent-soft)}
 .pp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.pp summary{cursor:pointer;font-weight:600}
 .ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px;margin-top:8px}
 .paper .gen{font-size:11px;color:#333;font-weight:400}
+.mini{border-collapse:collapse;width:100%;font-size:13px}.mini th,.mini td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.reft{padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-top:4px;background:var(--soft)}
 .paper .lt2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.paper .lt2 table{font-size:11px}
 .paper .pcharts{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}.paper .pch{display:flex;gap:6px;align-items:baseline;font-size:11px;margin-bottom:2px}.paper .pch .hint{color:#555;font-size:10px}.paper .pch .last{margin-left:auto;font-weight:700}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
@@ -189,7 +191,7 @@ code.lk{display:block;padding:8px;background:var(--soft);border-radius:6px;font-
   .paper{padding:18px}
 }
 @media print{
-  @page{size:A4;margin:10mm}
+  @page{size:A4;margin:0}
   body{background:#fff}
   body::before,.top,.layout,.overlay{display:none!important}
   #printArea{display:block!important}
@@ -453,7 +455,7 @@ function renderSheet(){
   $('#main').innerHTML=`<div class="sheet">
   <section class="card">
     <div class="phead"><button class="btn sm back" data-a="back">← Patients</button>
-      <h1>${esc(p.name)}</h1><span class="meta">${esc(p.uhid)} · ${esc(p.age)} y / ${esc(p.sex)} · ${esc(p.phone)}${p.address?' · '+esc(p.address):''}</span>
+      <h1>${esc(p.name)}</h1><span class="meta">${esc(p.uhid)} · ${esc(p.age)} y / ${esc(p.sex)} · ${esc(p.phone)}${p.address?' · '+esc(p.address):''}${p.ref&&(p.ref.name||p.ref.channel)?' · Ref: '+esc(p.ref.name||p.ref.channel):''}</span>
       ${p.sample?'<span class="tag">SAMPLE PATIENT</span>':''}${p.consent?`<span class="tag" title="Consent recorded ${dmy(p.consent.slice(0,10))}">CONSENT ✓</span>`:'<button class="btn sm" data-a="editPatient">Record consent</button>'}
       <button class="btn sm ghost" data-a="editPatient">Edit details</button></div>
     <div class="visits" id="vchips"></div>
@@ -507,6 +509,14 @@ function renderSheet(){
     <div class="row" style="margin-top:8px"><input class="inp" id="adv_add" placeholder="Type other advice and press Enter" style="max-width:480px"></div>
     <div class="grid2" style="margin-top:12px">
       <div><label class="f">Tests before next visit<input class="inp" id="v_tests" data-f="testsAdvised" data-smart="tests" value="${esc(v.testsAdvised)}" placeholder="S. creatinine, electrolytes, CBC"></label><div class="sugg" id="sg_tests"></div></div>
+      <div style="grid-column:1/-1"><label class="f" style="margin-bottom:4px">Refer to another doctor</label>
+        <div class="row"><input class="inp" id="rf_name" list="dl_docs" placeholder="Doctor name, e.g. Dr. R. Mehta" style="flex:1 1 200px;width:auto">
+        <input class="inp" id="rf_spec" list="dl_specs" placeholder="Speciality" style="flex:1 1 170px;width:auto">
+        <input class="inp" id="rf_note" placeholder="Reason, e.g. echo and opinion" style="flex:2 1 220px;width:auto">
+        <button class="btn sm" data-a="refAdd">Add referral</button></div>
+        <datalist id="dl_docs">${refDoctors().map(d=>`<option value="${esc(d.name)}">${esc(d.spec||'')}</option>`).join('')}</datalist>
+        <datalist id="dl_specs">${SPECS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+        <div id="refto_list" style="margin-top:6px"></div></div>
       <label class="f">Next visit<div class="row"><input class="inp" type="date" id="v_fu" data-f="followUp" value="${esc(v.followUp)}" style="width:auto">
         ${[7,15,30,60,90].map(n=>`<button class="btn sm" data-a="fu" data-n="${n}">${n<30?n+' d':n/30+' m'}</button>`).join('')}</div></label>
     </div>
@@ -515,7 +525,7 @@ function renderSheet(){
     <button class="btn" data-a="whatsapp">Send on WhatsApp</button>
     <button class="btn pri" data-a="preview">Preview prescription</button></div>
   </div>`;
-  renderVisitChips();renderDx();renderLabs();renderRx();renderAdvice();renderSugg('');renderFiles();
+  renderVisitChips();renderDx();renderLabs();renderRx();renderAdvice();renderSugg('');renderFiles();renderReferTo();
   $('#ph_in').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;setStatus('Saving photo…');
     const n=await addFiles(fs,$('#ph_kind').value,today(),'');setStatus(n?`Saved ${n} photo${n>1?'s':''}`:'Only photos can be added here')});
 }
@@ -619,7 +629,7 @@ function letterhead(){const s=db.settings;return `<div class="lh"><div><div clas
 function labHTML(){const s=db.settings,p=P(cur.pid);
   const dates=Object.keys(p.labs).sort().filter(d=>allTests().some(t=>labVal(p,d,t.k)));const tests=allTests().filter(t=>dates.some(d=>labVal(p,d,t.k)));
   const chunks=[];for(let i=0;i<dates.length;i+=7)chunks.push(dates.slice(i,i+7));
-  return `<div class="paper">${letterhead()}
+  return `<div class="paper" style="${paperPad()}">${printOpts().lh?letterhead():''}
    <div class="pt"><span><b>Name:</b> ${esc(p.name)}</span><span><b>Age/Sex:</b> ${ageAt(p,today())} y / ${esc(p.sex)}</span><span><b>UHID:</b> ${esc(p.uhid)}</span><span><b>Phone:</b> ${esc(p.phone)}</span><span><b>Printed:</b> ${dmy(today())}</span></div>
    <h4>Lab trend report</h4>
    ${chunks.length?chunks.map(ds=>labTable(p,ds,tests.filter(t=>ds.some(d=>labVal(p,d,t.k))))).join('<div style="height:8px"></div>'):'<div>No report values recorded.</div>'}
@@ -628,13 +638,17 @@ function labHTML(){const s=db.settings,p=P(cur.pid);
    <div class="sig"><div></div><div class="r"><b>${esc(s.dr)}</b><div>${esc(s.reg)}</div></div></div>
    ${s.footer?`<div class="foot">${esc(s.footer)}</div>`:''}</div>`}
 /* ---------- what to print ---------- */
-const PRINT_PARTS=[['vitals','Vitals'],['cc','Complaints'],['hx','Past history'],['dx','Diagnosis'],['labs','Lab trend table'],['graphs','Lab graphs'],['rx','Medicines'],['adv','Advice'],['tests','Tests before next visit'],['next','Next visit'],['links','Website & QR code'],['foot','Footer note']];
-function printOpts(){return Object.assign({vitals:true,cc:true,hx:true,dx:true,labs:true,graphs:false,rx:true,adv:true,tests:true,next:true,links:true,foot:true,labN:5,labRows:'all',labCompact:false},db.settings.print||{})}
+const PRINT_PARTS=[['lh','Clinic header'],['refby','Referred by'],['vitals','Vitals'],['cc','Complaints'],['hx','Past history'],['dx','Diagnosis'],['labs','Lab trend table'],['graphs','Lab graphs'],['rx','Medicines'],['adv','Advice'],['tests','Tests before next visit'],['next','Next visit'],['refto','Referred to'],['links','Website & QR code'],['foot','Footer note']];
+function printOpts(){return Object.assign({vitals:true,cc:true,hx:true,dx:true,labs:true,graphs:false,rx:true,adv:true,tests:true,next:true,links:true,foot:true,labN:5,labRows:'all',labCompact:false,lh:true,refby:true,refto:true,mSide:15,mTop:12,mBottom:12},db.settings.print||{})}
+function paperPad(){const pr=printOpts();return `padding:${+pr.mTop}mm ${+pr.mSide}mm ${+pr.mBottom}mm`}
 function printPanel(){const pr=printOpts();return `<details class="pp" open><summary>What to print</summary><div class="ppgrid">
   ${PRINT_PARTS.map(([k,l])=>`<label class="chk"><input type="checkbox" data-pp="${k}" ${pr[k]?'checked':''}>${l}</label>`).join('')}
   <label class="chk">Lab dates on prescription <select class="inp" data-pp="labN" style="width:auto;padding:4px 8px">${[1,2,3,5,8].map(n=>`<option${pr.labN==n?' selected':''}>${n}</option>`).join('')}</select></label>
   <label class="chk">Lab rows <select class="inp" data-pp="labRows" style="width:auto;padding:4px 8px">${[['all','All tests with values'],['abn','Only abnormal results'],['pick','Only tests I choose']].map(([v,l])=>`<option value="${v}"${pr.labRows===v?' selected':''}>${l}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" data-pp="labCompact" ${pr.labCompact?'checked':''}>Compact lab table (two columns side by side)</label></div>
+  <div class="ppgrid" style="margin-top:10px"><b style="grid-column:1/-1;font-size:13px">Page margins (mm) · the preview below shows them exactly</b>
+  ${[['mSide','Left & right',[0,5,10,15,20,25,30,35]],['mTop','Top',[0,5,10,12,15,20,25,30,40,50,60,70]],['mBottom','Bottom',[0,5,10,12,15,20,25,30,40]]].map(([k,l,ns])=>`<label class="chk">${l} <select class="inp" data-pp="${k}" style="width:auto;padding:4px 8px">${ns.map(n=>`<option${+pr[k]===n?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}
+  <p class="hint" style="grid-column:1/-1;margin:0">Printing on your own pre-printed letterhead? Untick “Clinic header” and raise the top margin to clear the printed header.</p></div>
   <div id="pp_pick">${pickChips()}</div>
   <p class="hint" style="margin:6px 0 0">Your choices are remembered for the next prescriptions.</p></details>`}
 function printTests(){return db.settings.printTests||['cr','egfr','urea','na','k','hb']}
@@ -651,7 +665,9 @@ function rxLabBlock(p,dates,tests,pr){if(pr.labCompact&&tests.length>3){const h=
 const CUSTOM_V='__custom';
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function doPrint(kind){if(cur.draft)touchVisit();
-  if(!framed&&!isIOS){$('#printArea').innerHTML=kind==='lab'?labHTML():rxHTML();window.print()}
+  if(!framed&&!isIOS){const M=printOpts();let st=$('#pagestyle');if(!st){st=document.createElement('style');st.id='pagestyle';document.head.appendChild(st)}
+    st.textContent=`@media print{@page{size:A4;margin:${+M.mTop}mm ${+M.mSide}mm ${+M.mBottom}mm}#printArea .paper{padding:0!important}}`;
+    $('#printArea').innerHTML=kind==='lab'?labHTML():rxHTML();window.print()}
   else pdfFlow(kind,'print')}
 function normFreq(s){s=String(s||'').trim();if(/^[\d½¼¾\/\s.-]+$/.test(s))s=s.replace(/\s+/g,'').replace(/1\/2/g,'½').replace(/1\/4/g,'¼').replace(/3\/4/g,'¾');return s}
 function cacheOf(t,lang){return lang==='en'||!t?'':((db.settings.trans||{})[lang]||{})[t]||''}
@@ -663,6 +679,19 @@ function untranslated(v,lang){if(lang==='en')return [];const out=new Set();
     if(r.note&&!cacheOf(r.note,lang))out.add(r.note)});
   return [...out]}
 
+/* ---------- referrals ---------- */
+const REF_CH=['Self','Doctor','Hospital','Patient / family','Website','Our app','Google search','Social media','Health camp','Insurance / TPA','Other'];
+const SPECS=['Physician','Cardiologist','Diabetologist / Endocrinologist','Urologist','Vascular surgeon','Transplant surgeon','Interventional radiologist','Ophthalmologist','Neurologist','Gastroenterologist','Hepatologist','Pulmonologist','Rheumatologist','Haematologist','Oncologist','Gynaecologist / Obstetrician','Paediatric nephrologist','Psychiatrist','Dietitian','Physiotherapist','Dialysis unit'];
+function refDoctors(){return db.settings.doctors=db.settings.doctors||[]}
+function referrerNames(){return [...new Set(db.patients.map(p=>p.ref&&p.ref.name).filter(Boolean))].sort()}
+function renderReferTo(){const v=curVisit();const box=$('#refto_list');if(!box)return;const list=v.referTo||[];
+  box.innerHTML=list.length?list.map((r,i)=>`<div class="row reft"><span style="flex:1;min-width:200px"><b>${esc(r.name)}</b>${r.spec?' · '+esc(r.spec):''}${r.note?' · <span class="hint">'+esc(r.note)+'</span>':''}</span><button class="x" data-a="refDel" data-i="${i}">Remove</button></div>`).join(''):''}
+function referralSummary(){const real=db.patients.filter(p=>!p.sample);const byCh={},byName={};
+  real.forEach(p=>{const c=(p.ref&&p.ref.channel)||'Not recorded';byCh[c]=(byCh[c]||0)+1;if(p.ref&&p.ref.name)byName[p.ref.name]=(byName[p.ref.name]||0)+1});
+  const rows=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td><td style="text-align:right;font-variant-numeric:tabular-nums">${n}</td></tr>`).join('');
+  return real.length?`<div class="grid2"><table class="mini"><thead><tr><th>Source</th><th>Patients</th></tr></thead><tbody>${rows(byCh)}</tbody></table>
+    ${Object.keys(byName).length?`<table class="mini"><thead><tr><th>Referred by</th><th>Patients</th></tr></thead><tbody>${rows(byName).split('</tr>').slice(0,15).join('</tr>')}</tbody></table>`:''}</div>`:'<p class="hint">No patients yet.</p>'}
+
 /* ---------- printable prescription ---------- */
 function rxHTML(langOverride){
   const s=db.settings,p=P(cur.pid),v=curVisit();
@@ -673,9 +702,10 @@ function rxHTML(langOverride){
   const tests=rxLabRows(p,dates,allTests().filter(t=>dates.some(d=>labVal(p,d,t.k))),pr);
   const vit=[['BP',v.vitals.bp,'mmHg'],['Pulse',v.vitals.pulse,'/min'],['Weight',v.vitals.wt,'kg'],['Height',v.vitals.ht,'cm'],['BMI',bmi(v),''],['SpO₂',v.vitals.spo2,'%'],['RBS',v.vitals.rbs,'mg/dL']].filter(x=>x[1]);
   const usesFreq=v.rx.some(r=>/^[\d½]/.test(r.freq));
-  return `<div class="paper" lang="${lang==='en'?'en':lang}"${loc?` style="font-family:var(--f-body),'${LFONT[lang]}'"`:''}>
-   ${letterhead()}
-   <div class="pt"><span><b>Name:</b> ${esc(p.name)}</span><span><b>Age/Sex:</b> ${ageAt(p,v.date)} y / ${esc(p.sex)}</span><span><b>UHID:</b> ${esc(p.uhid)}</span><span><b>Phone:</b> ${esc(p.phone)}</span><span><b>Date:</b> ${dmy(v.date)}</span></div>
+  const refBy=p.ref&&(p.ref.name||(p.ref.channel&&p.ref.channel!=='Self'))?(p.ref.name||p.ref.channel):'';
+  return `<div class="paper" lang="${lang==='en'?'en':lang}" style="${paperPad()}${loc?`;font-family:var(--f-body),'${LFONT[lang]}'`:''}">
+   ${pr.lh?letterhead():''}
+   <div class="pt"><span><b>Name:</b> ${esc(p.name)}</span><span><b>Age/Sex:</b> ${ageAt(p,v.date)} y / ${esc(p.sex)}</span><span><b>UHID:</b> ${esc(p.uhid)}</span><span><b>Phone:</b> ${esc(p.phone)}</span><span><b>Date:</b> ${dmy(v.date)}</span>${pr.refby&&refBy?`<span><b>Ref. by:</b> ${esc(refBy)}</span>`:''}</div>
    ${pr.vitals&&vit.length?`<div class="pt">${vit.map(x=>`<span><b>${x[0]}:</b> ${esc(x[1])} ${x[2]}</span>`).join('')}</div>`:''}
    ${pr.cc&&v.complaints.trim()?`<h4>Complaints</h4><div>${esc(tidy(v.complaints)).replace(/\n/g,'<br>')}</div>`:''}
    ${pr.hx&&(p.history||'').trim()?`<h4>Past history</h4><div>${esc(tidy(p.history)).replace(/\n/g,'<br>')}</div>`:''}
@@ -688,6 +718,7 @@ function rxHTML(langOverride){
      ${usesFreq?`<div class="legend">1-0-1 = ${TR.en.m} – ${TR.en.a} – ${TR.en.n}${loc?` <span class="loc">(${esc(L.m)} – ${esc(L.a)} – ${esc(L.n)})</span>`:''}</div>`:''}`:''}
    ${pr.adv&&v.advice.length?`<h4>${H('hadv')}</h4><ul>${v.advice.map(a=>`<li>${esc(a)}${lo(adviceLocal(a,lang))}</li>`).join('')}</ul>`:''}
    ${pr.tests&&v.testsAdvised.trim()?`<h4>${H('htest')}</h4><div>${esc(tidy(v.testsAdvised))}</div>`:''}
+   ${pr.refto&&(v.referTo||[]).length?`<h4>Referred to</h4><ul>${v.referTo.map(r=>`<li><b>${esc(r.name)}</b>${r.spec?' ('+esc(r.spec)+')':''}${r.note?' – '+esc(r.note):''}</li>`).join('')}</ul>`:''}
    ${pr.next&&v.followUp?`<h4>${H('hnext')}</h4><div><b>${dmy(v.followUp)}</b></div>`:''}
    <div class="sig"><div></div><div class="r"><b>${esc(s.dr)}</b><div>${esc(s.reg)}</div></div></div>
    ${pr.links?linksHTML():''}
@@ -715,7 +746,8 @@ function handleLink(){
   const ex=phone&&db.patients.find(p=>(p.phone||'').replace(/\D/g,'').slice(-10)===phone);
   if(ex){closeModal();openPatient(ex.id);return}
   const sx=(q.get('sex')||q.get('gender')||'').trim().toUpperCase().charAt(0);
-  patientForm({name:(q.get('name')||'').slice(0,80),age:(q.get('age')||'').replace(/\D/g,'').slice(0,3),sex:['M','F','O'].includes(sx)?sx:'',phone,address:(q.get('address')||'').slice(0,120)},'Details came from your website or app link. Check them with the patient.');
+  const src=(q.get('source')||'').trim().toLowerCase();const ch=REF_CH.find(c=>c.toLowerCase()===src)||(src?'Website':'');
+  patientForm({ref:ch||q.get('refby')?{channel:ch||'Doctor',name:(q.get('refby')||'').slice(0,80)}:null,name:(q.get('name')||'').slice(0,80),age:(q.get('age')||'').replace(/\D/g,'').slice(0,3),sex:['M','F','O'].includes(sx)?sx:'',phone,address:(q.get('address')||'').slice(0,120)},'Details came from your website or app link. Check them with the patient.');
 }
 window.addEventListener('hashchange',handleLink);
 /* Patient lists from / to your other app (CSV spreadsheet) */
@@ -728,7 +760,7 @@ function importPatientsCSV(text){
   const rows=parseCSV(text);if(rows.length<2)return 'The file has no patient rows.';
   const H=rows[0].map(h=>h.trim().toLowerCase());
   const col=re=>H.findIndex(h=>re.test(h));
-  const ci={name:col(/^(patient\s*)?(full\s*)?name$/),first:col(/^first\s*name$/),last:col(/^(last|sur)\s*name$/),age:col(/^age/),sex:col(/^(sex|gender)$/),phone:col(/(phone|mobile|contact|whatsapp)/),addr:col(/^(address|area|city|locality)/)};
+  const ci={name:col(/^(patient\s*)?(full\s*)?name$/),first:col(/^first\s*name$/),last:col(/^(last|sur)\s*name$/),age:col(/^age/),sex:col(/^(sex|gender)$/),phone:col(/(phone|mobile|contact|whatsapp)/),addr:col(/^(address|area|city|locality)/),ref:col(/^(referred|referral|ref\b|ref\.|source)/)};
   if(ci.name<0&&ci.first<0)return 'No "Name" column found. The first row must have column names such as Name, Age, Sex, Phone, Address.';
   let added=0,dup=0,bad=0;
   rows.slice(1).forEach(r=>{const g=i=>i>=0?(r[i]||'').trim():'';
@@ -736,13 +768,13 @@ function importPatientsCSV(text){
     const phone=g(ci.phone).replace(/\D/g,'').slice(-10);
     if(phone&&db.patients.some(p=>(p.phone||'').replace(/\D/g,'').slice(-10)===phone)){dup++;return}
     const sx=g(ci.sex).toUpperCase().charAt(0);
-    db.patients.push({id:uid(),uhid:'NR-'+String(db.settings.nextNo++).padStart(5,'0'),name:name.slice(0,80),age:+(g(ci.age).replace(/\D/g,'').slice(0,3))||'',sex:['M','F','O'].includes(sx)?sx:'',phone,address:g(ci.addr).slice(0,120),consent:null,createdAt:new Date().toISOString(),labs:{},imported:true});added++});
+    db.patients.push({id:uid(),uhid:'NR-'+String(db.settings.nextNo++).padStart(5,'0'),name:name.slice(0,80),age:+(g(ci.age).replace(/\D/g,'').slice(0,3))||'',sex:['M','F','O'].includes(sx)?sx:'',phone,address:g(ci.addr).slice(0,120),ref:g(ci.ref)?{channel:'Other',name:g(ci.ref).slice(0,80)}:null,consent:null,createdAt:new Date().toISOString(),labs:{},imported:true});added++});
   save();renderList();
   return `Added ${added} patient${added===1?'':'s'}.`+(dup?` Skipped ${dup} already in the list (same mobile number).`:'')+(bad?` Skipped ${bad} row${bad===1?'':'s'} without a name.`:'')+(added?' Record consent when each of them next visits.':'');
 }
 function patientsCSV(){const q=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const last=pid=>(visitsOf(pid)[0]||{}).date||'';
-  return ['UHID,Name,Age,Sex,Phone,Address,Consent date,Last visit'].concat(db.patients.filter(p=>!p.sample).map(p=>[p.uhid,p.name,p.age,p.sex,p.phone,p.address,p.consent?p.consent.slice(0,10):'',last(p.id)].map(q).join(','))).join('\r\n')}
+  return ['UHID,Name,Age,Sex,Phone,Address,Referred by,Consent date,Last visit'].concat(db.patients.filter(p=>!p.sample).map(p=>[p.uhid,p.name,p.age,p.sex,p.phone,p.address,p.ref?[p.ref.channel,p.ref.name].filter(Boolean).join(': '):'',p.consent?p.consent.slice(0,10):'',last(p.id)].map(q).join(','))).join('\r\n')}
 function offerFile(name,data,type,out){
   if(!framed){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();out.textContent='Saved '+name+' to your downloads.'}
   else if(dl){dl.save({filename:name,data}).then(()=>out.textContent='Saved '+name+'.',err=>out.textContent=err&&err.code==='declined'?'Not saved.':'Saving files is not available here.')}
@@ -757,6 +789,7 @@ function waText(){
     return `${i+1}. ${r.brand?r.brand+' ('+r.drug+')':r.drug}: ${r.freq}${f&&f!==r.freq?' ('+f+')':''}${tm?', '+tm:''}, ${du}${r.note?' ('+r.note+')':''}`}).join('\n')+'\n';
   if(pr.adv&&v.advice.length)t+=`\n*${hd('hadv')}*\n`+v.advice.map(a=>'• '+(adviceLocal(a,lang)||a)).join('\n')+'\n';
   if(pr.tests&&v.testsAdvised.trim())t+=`\n${hd('htest')}: ${tidy(v.testsAdvised)}\n`;
+  if(pr.refto&&(v.referTo||[]).length)t+=`\nReferred to: ${v.referTo.map(r=>r.name+(r.spec?' ('+r.spec+')':'')+(r.note?' – '+r.note:'')).join('; ')}\n`;
   if(pr.next&&v.followUp)t+=`${hd('hnext')}: *${dmy(v.followUp)}*\n`;
   if(s.linksOnWa!==false){const L=myLinks();if(L.length)t+='\n'+L.map(x=>`${x[0]}: ${x[1]}`).join('\n')+'\n'}
   return t+`\n${s.phone}`;
@@ -805,6 +838,9 @@ function patientForm(p,note){
     <div class="f"><span class="hint">Sex</span><div class="seg" id="pf_sex">${['M','F','O'].map(x=>`<button type="button" data-sex="${x}" class="${p.sex===x?'on':''}">${x==='M'?'Male':x==='F'?'Female':'Other'}</button>`).join('')}</div></div>
     <label class="f">Mobile (WhatsApp)<input class="inp" id="pf_phone" inputmode="tel" value="${esc(p.phone)}" placeholder="10-digit number"></label>
     <label class="f">Area / address<input class="inp" id="pf_addr" value="${esc(p.address)}"></label>
+    <label class="f">Referred by<select class="inp" id="pf_refch"><option value="">Choose…</option>${REF_CH.map(c=>`<option${p.ref&&p.ref.channel===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
+    <label class="f">Referring doctor / hospital / person<input class="inp" id="pf_refname" list="dl_referrers" value="${esc(p.ref&&p.ref.name||'')}" placeholder="e.g. Dr. A. Shah, Physician"></label>
+    <datalist id="dl_referrers">${referrerNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <label style="grid-column:1/-1;display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="pf_consent" style="width:20px;height:20px;margin-top:1px" ${p.consent?'checked':''}>
       <span>Patient agrees that the clinic keeps their health records digitally and sends prescriptions on WhatsApp.<br><span class="hint">Required under the DPDP Act. Ask the patient, then tick.</span></span></label>
     <div class="hint" id="pf_err" style="grid-column:1/-1;color:var(--hi)"></div>
@@ -818,8 +854,9 @@ function patientForm(p,note){
     if(!sex){$('#pf_err').textContent='Choose male, female or other.';return}
     if(phone&&phone.replace(/\D/g,'').length<10){$('#pf_err').textContent='The mobile number needs 10 digits.';return}
     const consent=$('#pf_consent').checked?(p.consent||new Date().toISOString()):null;
-    if(p.id){Object.assign(p,{name,age:+age,sex,phone,address:$('#pf_addr').value.trim(),consent});save();closeModal();renderList();renderSheet();return}
-    const np={id:uid(),uhid:'NR-'+String(db.settings.nextNo++).padStart(5,'0'),name,age:+age,sex,phone,address:$('#pf_addr').value.trim(),consent,createdAt:new Date().toISOString(),labs:{}};
+    const rch=$('#pf_refch').value,rnm=$('#pf_refname').value.trim();const ref=(rch||rnm)?{channel:rch||(rnm?'Doctor':''),name:rnm}:null;
+    if(p.id){Object.assign(p,{name,age:+age,sex,phone,address:$('#pf_addr').value.trim(),consent,ref});save();closeModal();renderList();renderSheet();return}
+    const np={id:uid(),uhid:'NR-'+String(db.settings.nextNo++).padStart(5,'0'),name,age:+age,sex,phone,address:$('#pf_addr').value.trim(),consent,ref,createdAt:new Date().toISOString(),labs:{}};
     db.patients.push(np);save();closeModal();$('#search').value='';openPatient(np.id);
   });
 }
@@ -847,6 +884,12 @@ function settingsForm(){
     <button class="btn" data-a="exportCsv">Export patient list (CSV)</button></div>
    <div class="hint" id="csv_st" role="status"></div>
    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+   <h3 style="font-size:16px">Referrals</h3>
+   <p class="hint">Where your patients come from (set in each patient’s details).</p>
+   ${referralSummary()}
+   <b style="font-size:13px">Doctors you refer to</b>
+   ${refDoctors().length?`<ul style="margin:4px 0;padding-left:18px">${refDoctors().map((d,i)=>`<li>${esc(d.name)}${d.spec?' · '+esc(d.spec):''} <button class="x" data-a="docDel" data-i="${i}">remove</button></li>`).join('')}</ul>`:'<p class="hint">They are saved here when you add a referral.</p>'}
+   <hr style="border:0;border-top:1px solid var(--line);width:100%">
    <h3 style="font-size:16px">Your templates &amp; word suggestions</h3>
    <p class="hint">Suggestions learn from what you type, on this device only. Templates are the ones you saved with ☆.</p>
    ${Object.keys(FIELD_NAME).filter(f=>(phr().pins[f]||[]).length).map(f=>`<div><b>${FIELD_NAME[f]}</b><ul style="margin:4px 0;padding-left:18px">${phr().pins[f].map((t,i)=>`<li>${esc(t)} <button class="x" data-a="unpin" data-fl="${f}" data-i="${i}">remove</button></li>`).join('')}</ul></div>`).join('')||'<p class="hint">No saved templates yet.</p>'}
@@ -873,31 +916,32 @@ async function makePdf(html){
   const host=document.createElement('div');host.setAttribute('aria-hidden','true');
   host.style.cssText='position:absolute;left:0;top:0;width:794px;z-index:-1;pointer-events:none';
   host.innerHTML=html;document.body.appendChild(host);
-  const paper=host.firstElementChild;paper.style.boxShadow='none';paper.style.maxWidth='794px';paper.style.width='794px';
+  const M=printOpts(),side=+M.mSide,mt=+M.mTop,mb=+M.mBottom,CW=210-2*side,PXMM=794/210;
+  const paper=host.firstElementChild;paper.style.boxShadow='none';paper.style.padding='0';paper.style.maxWidth='none';paper.style.width=Math.round(CW*PXMM)+'px';
   try{
     await ensureFont(rxLang(P(cur.pid)));if(document.fonts&&document.fonts.ready)await document.fonts.ready;
     const scale=2;const canvas=await window.html2canvas(paper,{scale,backgroundColor:'#ffffff',logging:false});
     const top=paper.getBoundingClientRect().top;
     const cuts=[...paper.querySelectorAll('tr,h4,li,.pt,.lh,.sig,.legend,.foot,.rxsym,.pchart,.paper>div')].map(el=>Math.round((el.getBoundingClientRect().bottom-top)*scale)).sort((a,b)=>a-b);
     const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',compress:true});
-    const W=210,H=297,margin=10,pxPerMm=canvas.width/W;
+    const W=210,H=297,AH=H-mt-mb,pxPerMm=canvas.width/CW;
     const totalMm=canvas.height/pxPerMm;
-    if(totalMm<=H*1.25){ // a little over one page: shrink to fit on a single A4 sheet
-      const h=Math.min(H,totalMm),w=W*h/totalMm;
-      pdf.addImage(canvas.toDataURL('image/jpeg',0.9),'JPEG',(W-w)/2,0,w,h);return pdf.output('blob');
+    if(totalMm<=AH*1.25){ // a little over one page: shrink to fit on a single A4 sheet, inside the margins
+      const h=Math.min(AH,totalMm),w=CW*h/totalMm;
+      pdf.addImage(canvas.toDataURL('image/jpeg',0.9),'JPEG',side+(CW-w)/2,mt,w,h);return pdf.output('blob');
     }
     let start=0,page=0;
     while(start<canvas.height-2){
-      const avail=Math.floor((H-(page?2*margin:margin))*pxPerMm);
+      const avail=Math.floor(AH*pxPerMm);
       let end=start+avail;
       if(end<canvas.height){const fit=cuts.filter(c=>c>start+40&&c<=end);if(fit.length)end=fit[fit.length-1]}else end=canvas.height;
       const pc=document.createElement('canvas');pc.width=canvas.width;pc.height=end-start;
       const cx=pc.getContext('2d');cx.fillStyle='#ffffff';cx.fillRect(0,0,pc.width,pc.height);cx.drawImage(canvas,0,start,canvas.width,end-start,0,0,canvas.width,end-start);
       if(page)pdf.addPage();
-      pdf.addImage(pc.toDataURL('image/jpeg',0.9),'JPEG',0,page?margin:0,W,(end-start)/pxPerMm);
+      pdf.addImage(pc.toDataURL('image/jpeg',0.9),'JPEG',side,mt,CW,(end-start)/pxPerMm);
       start=end;page++;
     }
-    if(page>1){for(let i=1;i<=page;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.setTextColor(90);pdf.text(`Page ${i} of ${page}`,W-margin,H-5,{align:'right'})}}
+    if(page>1){for(let i=1;i<=page;i++){pdf.setPage(i);pdf.setFontSize(8);pdf.setTextColor(90);pdf.text(`Page ${i} of ${page}`,W-Math.max(side,8),H-Math.max(4,mb/2),{align:'right'})}}
     return pdf.output('blob');
   }finally{host.remove()}
 }
@@ -1162,6 +1206,12 @@ document.addEventListener('click',e=>{
   case 'addDrug':addRx(drugPool()[+b.dataset.i]);break;
   case 'addBrandFree':{const t=$('#drug_q').value.trim();if(!t)return;v.rx.push({brand:t,drug:'',freq:'1-0-0',timing:'After food',dur:'1 month',note:''});touchVisit();renderRx();
     $('#drug_q').value='';renderSugg('');const g=document.querySelector(`[data-rx="${v.rx.length-1}"][data-rf="drug"]`);if(g)g.focus();setStatus('Now type the generic name under the brand');break}
+  case 'refAdd':{const name=$('#rf_name').value.trim();if(!name){setStatus('Type the doctor’s name first');return}const spec=$('#rf_spec').value.trim(),note=$('#rf_note').value.trim();
+    v.referTo=v.referTo||[];v.referTo.push({name,spec,note});const D=refDoctors();const ex=D.find(d=>d.name.toLowerCase()===name.toLowerCase());if(ex){if(spec)ex.spec=spec}else D.unshift({name,spec});
+    touchVisit();['rf_name','rf_spec','rf_note'].forEach(id=>$('#'+id).value='');renderReferTo();
+    $('#dl_docs').innerHTML=refDoctors().map(d=>`<option value="${esc(d.name)}">${esc(d.spec||'')}</option>`).join('');setStatus('Referral added');break}
+  case 'refDel':(v.referTo||[]).splice(+b.dataset.i,1);touchVisit();renderReferTo();break;
+  case 'docDel':{refDoctors().splice(+b.dataset.i,1);save();b.closest('li').remove();break}
   case 'labView':labView=b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderLabs();break;
   case 'gsel':{const k=b.dataset.k;const sel=graphSel().slice();const i=sel.indexOf(k);i<0?sel.push(k):sel.splice(i,1);db.settings.graphTests=sel;save();renderGraphs();break}
   case 'labReport':openModal(`<div class="row" style="justify-content:space-between"><h3>Lab trend report</h3><div class="row">
@@ -1243,7 +1293,8 @@ document.addEventListener('change',e=>{const t=e.target;
     r[t.dataset.rf]=val||({freq:'1-0-0',timing:'After food',dur:'1 month'}[t.dataset.rf]);noteDrug(r);touchVisit();renderRx();return}
   if(t.dataset.rx&&t.tagName==='SELECT'){const r=curVisit().rx[+t.dataset.rx];r[t.dataset.rf]=t.value;noteDrug(r);touchVisit()}
   if(t.dataset.rx&&(t.dataset.rf==='brand'||t.dataset.rf==='drug')){const r=curVisit().rx[+t.dataset.rx];if(r&&r.drug){if(!drugPool().some(d=>d[0]===r.drug))db.settings.myDrugs.unshift([r.drug,r.freq,r.timing,r.dur]);noteDrug(r)}}
-  if(t.dataset.pp){const o=printOpts();const k=t.dataset.pp;o[k]=t.type==='checkbox'?t.checked:(k==='labN'?+t.value:t.value);db.settings.print=o;save();const b=$('#paperbox');if(b)b.innerHTML=rxHTML();const pk=$('#pp_pick');if(pk)pk.innerHTML=pickChips()}
+  if(t.id==='rf_name'){const d=refDoctors().find(x=>x.name.toLowerCase()===t.value.trim().toLowerCase());if(d&&d.spec&&!$('#rf_spec').value)$('#rf_spec').value=d.spec}
+  if(t.dataset.pp){const o=printOpts();const k=t.dataset.pp;o[k]=t.type==='checkbox'?t.checked:(/^(labN|mSide|mTop|mBottom)$/.test(k)?+t.value:t.value);db.settings.print=o;save();const b=$('#paperbox');if(b)b.innerHTML=rxHTML();const pk=$('#pp_pick');if(pk)pk.innerHTML=pickChips()}
   if(t.id==='tpl'&&t.value){const tp=db.settings.templates.find(x=>x.id===t.value),v=curVisit();const have=new Set(v.rx.map(r=>r.drug));
     tp.rx.forEach(r=>{if(!have.has(r[0]))v.rx.push({brand:r[4]||'',drug:r[0],freq:r[1],timing:r[2],dur:r[3],note:''})});
     (tp.advice||[]).forEach(a=>{const s=typeof a==='number'?ADVICE[a]:a;if(s&&!v.advice.includes(s))v.advice.push(s)});(tp.dx||[]).forEach(d=>{if(!v.diagnosis.includes(d))v.diagnosis.push(d)});touchVisit();t.value='';renderRx();renderAdvice();renderDx();setStatus('Template applied: '+tp.name)}

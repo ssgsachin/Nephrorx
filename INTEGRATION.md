@@ -10,6 +10,9 @@ Add a "Start consultation" / "Open in EMR" button in your admin screen or appoin
 
 - `phone` (10-digit Indian mobile, any formatting) — if it matches a registered patient, that patient opens.
 - Otherwise a New patient form opens, prefilled with `name`, `age`, `sex` (M/F/O, or male/female/other), `address`.
+- Optional referral: `source` (one of Self, Doctor, Hospital, Patient / family, Website, Our app, Google search,
+  Social media, Health camp, Insurance / TPA, Other; anything else is recorded as Website) and `refby`
+  (referring doctor or person), e.g. `&source=Website` or `&source=Doctor&refby=Dr.%20A.%20Shah`.
   The doctor checks details and records consent before saving. Nothing is saved automatically.
 - URL-encode every value. The data sits after `#`, which browsers never send to the web server,
   and NephroRx clears it from the address bar as soon as it is read.
@@ -17,10 +20,11 @@ Add a "Start consultation" / "Open in EMR" button in your admin screen or appoin
 
 ## 2. Patient lists (CSV)
 - Import: Clinic settings → Import patients (CSV). First row = column names. Recognised columns:
-  `Name` (or `First name` + `Last name`), `Age`, `Sex`/`Gender`, `Phone`/`Mobile`/`WhatsApp`, `Address`/`Area`/`City`.
+  `Name` (or `First name` + `Last name`), `Age`, `Sex`/`Gender`, `Phone`/`Mobile`/`WhatsApp`, `Address`/`Area`/`City`,
+  `Referred by`/`Source`.
   Rows whose mobile number is already registered are skipped.
 - Export: Clinic settings → Export patient list (CSV):
-  `UHID,Name,Age,Sex,Phone,Address,Consent date,Last visit`.
+  `UHID,Name,Age,Sex,Phone,Address,Referred by,Consent date,Last visit`.
 
 ## 3. Links shown to patients
 Clinic settings → Your website & app: website, app store link, online booking link. These print on the

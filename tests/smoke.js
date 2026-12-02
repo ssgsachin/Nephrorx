@@ -131,6 +131,31 @@ for(const [name,dev] of views){
     await click('.actions [data-a=whatsapp]');
     ok((await pg.inputValue('#wa_txt')).includes('जेवणानंतर'),'WhatsApp message in Marathi');
     await click('#modal [data-a=close]');
+    // referred by (patient details) and referred to (this visit)
+    await click('[data-a=editPatient] >> nth=-1');
+    await pg.selectOption('#pf_refch','Doctor');await pg.fill('#pf_refname','Dr. A. Shah, Physician');await click('#pform button[type=submit]');
+    ok((await pg.textContent('.phead .meta')).includes('Ref: Dr. A. Shah, Physician'),'referring doctor shown');
+    await pg.fill('#rf_name','Dr. R. Mehta');await pg.fill('#rf_spec','Cardiologist');await pg.fill('#rf_note','Echo and opinion');await click('[data-a=refAdd]');
+    ok(await pg.isVisible('#refto_list >> text=Dr. R. Mehta'),'referral added');
+    // margins and letterhead switch
+    await click('.actions [data-a=preview]');
+    const rpaper=await pg.textContent('#paperbox');
+    ok(rpaper.includes('Ref. by: Dr. A. Shah, Physician')&&rpaper.includes('Referred to')&&rpaper.includes('Dr. R. Mehta (Cardiologist) – Echo and opinion'),'referrals printed');
+    ok(/padding:\s*12mm 15mm 12mm/.test(await pg.getAttribute('#paperbox .paper','style')),'default margins on the page');
+    await pg.selectOption('[data-pp=mSide]','25');await pg.selectOption('[data-pp=mTop]','40');await pg.uncheck('[data-pp=lh]');
+    ok(/padding:\s*40mm 25mm 12mm/.test(await pg.getAttribute('#paperbox .paper','style'))&&!(await pg.isVisible('#paperbox .lh')),'margins changed, clinic header off');
+    await pg.evaluate(()=>{window.print=()=>{window.__printed=(window.__printed||0)+1}});
+    await click('#modal [data-a=print]');
+    ok((await pg.textContent('#pagestyle')).includes('margin:40mm 25mm 12mm'),'print uses the chosen margins');
+    await click('#modal [data-a=pdf]');
+    await pg.waitForFunction(()=>/Ready|could not/.test(document.querySelector('#pdf_st').textContent),null,{timeout:30000});
+    ok(/Ready/.test(await pg.textContent('#pdf_st')),'PDF with margins');
+    await click('#modal [data-a=close]');await click('.actions [data-a=preview]');
+    await pg.selectOption('[data-pp=mSide]','15');await pg.selectOption('[data-pp=mTop]','12');await pg.check('[data-pp=lh]');await click('#modal [data-a=close]');
+    await click('.actions [data-a=whatsapp]');ok((await pg.inputValue('#wa_txt')).includes('Referred to: Dr. R. Mehta (Cardiologist)'),'referral in WhatsApp message');await click('#modal [data-a=close]');
+    // next visit: saved doctor offered, settings summary
+    ok(await pg.$eval('#dl_docs',d=>d.innerHTML.includes('Dr. R. Mehta')),'referred doctor remembered');
+    await click('.top [data-a=settings]');ok(await pg.isVisible('#modal .mini >> text=Dr. A. Shah, Physician'),'referral summary');await click('#modal [data-a=close]');
     // scan photos
     await pg.setInputFiles('#ph_in',path.join(root,'icon-180.png'));
     await pg.waitForSelector('#files .thumb img');
