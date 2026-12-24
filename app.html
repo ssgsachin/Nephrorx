@@ -103,6 +103,8 @@ td.new input{background:var(--accent-soft)}
 .pp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.pp summary{cursor:pointer;font-weight:600}
 .ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px;margin-top:8px}
 .paper .dxp{font-size:14px;font-weight:700}
+.paper .testp{font-size:14px;font-weight:700}
+.testcard{border-color:var(--accent)}.testcard>h2{color:var(--accent);font-size:18px}.testcard #v_tests{font-size:18px;font-weight:700;padding:10px 12px}
 .paper .brandn{font-size:15px;font-weight:800;letter-spacing:.01em}
 .paper .gen{font-size:10.5px;color:#444;font-weight:400;margin-top:1px}
 .mini{border-collapse:collapse;width:100%;font-size:13px}.mini th,.mini td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
@@ -174,7 +176,7 @@ summary.h2s{font-family:var(--f-head);font-size:15px;text-transform:uppercase;le
 .keys{display:grid;grid-template-columns:repeat(3,72px);gap:12px}.key{height:64px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:24px;cursor:pointer;color:var(--ink)}.key:active{background:var(--accent-soft)}
 #pinreset{display:flex;flex-direction:column;gap:6px;width:100%}
 .paper .lhl{display:flex;gap:12px;align-items:center}.paper .logo{max-height:60px;max-width:130px;object-fit:contain}
-.paper .sigwrap{text-align:right}.paper .sigimg{display:block;max-height:52px;max-width:190px;margin:0 0 2px auto}
+.paper .sigwrap{text-align:right}.paper .sigimg{display:block;max-height:64px;max-width:210px;margin:0 0 2px auto}
 .alg{background:var(--hi);color:var(--bg);font-size:12px;padding:3px 10px;border-radius:12px;font-weight:600}
 .tag.kd{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .paper .allergy{border:1.5px solid #b6420f;padding:3px 8px;margin:6px 0 2px;display:inline-block;font-weight:600}
@@ -191,7 +193,11 @@ summary.h2s{font-family:var(--f-head);font-size:15px;text-transform:uppercase;le
 .prevtag{font-size:10px;color:var(--accent);margin-left:2px;letter-spacing:.04em}
 @media (max-width:720px){.rp-ways{grid-template-columns:1fr}}
 @media (max-width:1100px){.layout{grid-template-columns:240px minmax(0,1fr)}}
-.rx{min-width:700px}
+.rx{min-width:820px}
+/* iPad and laptop widths: each medicine on two lines, so route, dose, timing and duration are never cut off */
+@media (max-width:1440px){.rx{min-width:0}.rx tbody{display:block}.rx tr{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:6px 0;border-bottom:1px solid var(--line)}
+ .rx td{border:0!important;padding:2px}.rx td.no{order:0;width:30px}.rx td.drugcell{order:1;flex:1 1 calc(100% - 110px);min-width:0}.rx td.act{order:2;margin-left:auto}
+ .rx td.sel{order:3;flex:1 1 112px;width:auto!important}.rx td.r1{margin-left:30px}.rx td.note{order:4;flex:2 1 170px;min-width:0!important}}
 /* Touch screens (iPad, phones): larger targets, 16px fields so iOS never zooms on tap */
 @media (pointer:coarse){
   .inp,label.f .inp,.rx input,.rx select,.rx .gen,table.labs td input{font-size:16px}
@@ -536,6 +542,7 @@ function renderSheet(){
       :(v.amended||[]).length?`<p class="hint" style="margin:8px 0 0">Amended on ${v.amended.map(d=>dmy(d)).join(', ')}.</p>`:''}
   </section>
   <section class="card"><details${p.renal&&p.renal.type&&p.renal.type!=='none'?' open':''}><summary class="h2s">Dialysis &amp; transplant</summary><div id="renalbox" class="tabgroup" style="margin-top:10px">${renalHTML(p)}</div></details></section>
+  <section class="card"><details${(p.vacc||[]).length?' open':''}><summary class="h2s">Vaccinations</summary><div id="vaccbox" style="margin-top:10px">${vaccHTML(p)}</div></details></section>
   <section class="card vsec"><h2>Visit &amp; vitals</h2>
     <div class="vit tabgroup" data-next="v_cc">
       <label class="f">Visit date<input class="inp" type="date" id="v_date" data-f="date" value="${esc(v.date)}"></label>
@@ -586,7 +593,6 @@ function renderSheet(){
     <div class="chips" id="achips"></div>
     <div class="row" style="margin-top:8px"><input class="inp" id="adv_add" placeholder="Type other advice and press Enter" style="max-width:480px"></div>
     <div class="grid2" style="margin-top:12px">
-      <div><label class="f">Tests before next visit<input class="inp" id="v_tests" data-f="testsAdvised" data-smart="tests" value="${esc(v.testsAdvised)}" placeholder="S. creatinine, electrolytes, CBC"></label><div class="sugg" id="sg_tests"></div></div>
       <div style="grid-column:1/-1"><label class="f" style="margin-bottom:4px">Refer to another doctor</label>
         <div class="row"><input class="inp" id="rf_name" list="dl_docs" placeholder="Doctor name, e.g. Dr. R. Mehta" style="flex:1 1 200px;width:auto">
         <input class="inp" id="rf_spec" list="dl_specs" placeholder="Speciality" style="flex:1 1 170px;width:auto">
@@ -598,6 +604,10 @@ function renderSheet(){
       <label class="f">Next visit<div class="row"><input class="inp" type="date" id="v_fu" data-f="followUp" value="${esc(v.followUp)}" style="width:auto">
         ${[7,15,30,60,90].map(n=>`<button class="btn sm" data-a="fu" data-n="${n}">${n<30?n+' d':n/30+' m'}</button>`).join('')}</div></label>
     </div>
+  </section>
+  <section class="card vsec testcard"><h2>Tests before next visit</h2>
+    <input class="inp" id="v_tests" data-f="testsAdvised" data-smart="tests" value="${esc(v.testsAdvised)}" placeholder="e.g. S. creatinine, electrolytes, CBC, urine ACR" aria-label="Tests before next visit">
+    <div class="sugg" id="sg_tests"></div>
   </section>
   <section class="card"><h2>Fee &amp; receipt</h2><div id="billbox"></div></section>
   <div class="actions"><span class="st" id="status">${cur.draft?'New visit: starts saving when you type':'Saved'}</span>
@@ -637,11 +647,12 @@ function renderRx(){
   $('#rxt').innerHTML=v.rx.length?`<tbody>${v.rx.map((r,i)=>`<tr>
     <td class="no">${i+1}${r.src==='prev'?'<div class="prevtag" title="Same as last visit">LAST</div>':''}</td>
     <td class="drugcell"><input class="brand" data-rx="${i}" data-rf="brand" value="${esc(r.brand||'')}" placeholder="Brand name (optional)" aria-label="Brand name"><input class="gen" data-rx="${i}" data-rf="drug" value="${esc(r.drug)}" placeholder="Generic name and strength" aria-label="Generic name"></td>
-    <td style="width:120px"><select data-rx="${i}" data-rf="freq" aria-label="Frequency">${opt(FREQS,r.freq)}</select></td>
-    <td style="width:150px"><select data-rx="${i}" data-rf="timing" aria-label="When">${opt(TIMINGS,r.timing)}</select></td>
-    <td style="width:125px"><select data-rx="${i}" data-rf="dur" aria-label="Duration">${opt(DURS,r.dur)}</select></td>
-    <td style="min-width:120px"><input data-rx="${i}" data-rf="note" value="${esc(r.note)}" placeholder="note" aria-label="Note"></td>
-    <td style="width:60px;white-space:nowrap"><button class="x" data-a="rxUp" data-i="${i}" title="Move up">↑</button><button class="x" data-a="rxDel" data-i="${i}" title="Remove">×</button></td></tr>`).join('')}</tbody>`
+    <td class="sel r1" style="width:120px"><select data-rx="${i}" data-rf="route" aria-label="Route">${(()=>{const rt=rtOf(r);return `<option value=""${rt?'':' selected'}>Route…</option>`+(rt&&!ROUTES.includes(rt)?`<option selected>${esc(rt)}</option>`:'')+ROUTES.map(o=>`<option${o===rt?' selected':''}>${esc(o)}</option>`).join('')+`<option value="${CUSTOM_V}">✎ Custom…</option>`})()}</select></td>
+    <td class="sel" style="width:120px"><select data-rx="${i}" data-rf="freq" aria-label="Frequency">${opt(FREQS,r.freq)}</select></td>
+    <td class="sel" style="width:150px"><select data-rx="${i}" data-rf="timing" aria-label="When">${opt(TIMINGS,r.timing)}</select></td>
+    <td class="sel" style="width:125px"><select data-rx="${i}" data-rf="dur" aria-label="Duration">${opt(DURS,r.dur)}</select></td>
+    <td class="note" style="min-width:120px"><input data-rx="${i}" data-rf="note" value="${esc(r.note)}" placeholder="note" aria-label="Note"></td>
+    <td class="act" style="width:60px;white-space:nowrap"><button class="x" data-a="rxUp" data-i="${i}" title="Move up">↑</button><button class="x" data-a="rxDel" data-i="${i}" title="Remove">×</button></td></tr>`).join('')}</tbody>`
    :'<tbody><tr><td class="hint" style="padding:10px">No medicines yet.</td></tr></tbody>';
   if($('#sugg'))renderSugg(($('#drug_q')||{}).value||'');
 }
@@ -656,7 +667,7 @@ function renderSugg(q){
   $('#sugg').innerHTML=(!q&&hits.length?'<span class="hint" style="align-self:center">Your usual:</span>':'')+hits.map((d,i)=>`<button data-a="addDrug" data-i="${pool.indexOf(d)}">${br(d)?`<b>${esc(br(d))}</b> · `:''}${esc(d[0])} <span class="hint">${esc(d[1])}</span></button>`).join('')+
    (q&&!hits.some(h=>h[0].toLowerCase()===q||br(h).toLowerCase()===q)?`<button data-a="addDrugFree">Add “${esc($('#drug_q').value.trim())}” as generic name</button><button data-a="addBrandFree">Add “${esc($('#drug_q').value.trim())}” as brand name</button>`:'');
 }
-function addRx(d){const v=curVisit();const u=drugUse()[d[0]]||{};const r={brand:u.brand||'',drug:d[0],freq:u.freq||d[1]||'1-0-0',timing:u.timing||d[2]||'After food',dur:u.dur||d[3]||'1 month',note:''};
+function addRx(d){const v=curVisit();const u=drugUse()[d[0]]||{};const r={brand:u.brand||'',drug:d[0],route:u.route||routeOf(d[0]),freq:u.freq||d[1]||'1-0-0',timing:u.timing||d[2]||'After food',dur:u.dur||d[3]||'1 month',note:''};
   v.rx.push(r);noteDrug(r);drugUse()[d[0]].n++;touchVisit();renderRx();
   const q=$('#drug_q');q.value='';renderSugg('');q.focus()}
 
@@ -712,7 +723,7 @@ function letterhead(){const s=db.settings;return `<div class="lh"><div class="lh
 function labHTML(){const s=db.settings,p=P(cur.pid);
   const dates=Object.keys(p.labs).sort().filter(d=>allTests().some(t=>labVal(p,d,t.k)));const tests=allTests().filter(t=>dates.some(d=>labVal(p,d,t.k)));
   const chunks=[];for(let i=0;i<dates.length;i+=7)chunks.push(dates.slice(i,i+7));
-  return `<div class="paper" style="${paperPad()}">${printOpts().lh?letterhead():''}
+  return `<div class="paper" style="${paperPad()}">${effOpts().lh?letterhead():''}
    <div class="pt"><span><b>Name:</b> ${esc(p.name)}</span><span><b>Age/Sex:</b> ${ageAt(p,today())} y / ${esc(p.sex)}</span><span><b>UHID:</b> ${esc(p.uhid)}</span><span><b>Phone:</b> ${esc(p.phone)}</span><span><b>Printed:</b> ${dmy(today())}</span></div>
    <h4>Lab trend report</h4>
    ${chunks.length?chunks.map(ds=>labTable(p,ds,tests.filter(t=>ds.some(d=>labVal(p,d,t.k))))).join('<div style="height:8px"></div>'):'<div>No report values recorded.</div>'}
@@ -721,9 +732,9 @@ function labHTML(){const s=db.settings,p=P(cur.pid);
    ${sigBlock()}
    ${s.footer?`<div class="foot">${esc(s.footer)}</div>`:''}</div>`}
 /* ---------- what to print ---------- */
-const PRINT_PARTS=[['lh','Clinic header'],['refby','Referred by'],['allergy','Allergies'],['vitals','Vitals'],['cc','Complaints'],['hx','Past history'],['dx','Diagnosis'],['labs','Lab trend table'],['graphs','Lab graphs'],['rx','Medicines'],['adv','Advice'],['tests','Tests before next visit'],['next','Next visit'],['refto','Referred to'],['renal','Dialysis / transplant'],['sign','Signature image'],['links','Website & QR code'],['foot','Footer note']];
-function printOpts(){return Object.assign({vitals:true,cc:true,hx:true,dx:true,labs:true,graphs:false,rx:true,adv:true,tests:true,next:true,links:true,foot:true,labN:5,labRows:'all',labCompact:false,lh:true,refby:true,allergy:true,refto:true,renal:true,sign:true,mSide:15,mTop:12,mBottom:12},db.settings.print||{})}
-function paperPad(){const pr=printOpts();return `padding:${+pr.mTop}mm ${+pr.mSide}mm ${+pr.mBottom}mm`}
+const PRINT_PARTS=[['lh','Clinic header'],['refby','Referred by'],['allergy','Allergies'],['vitals','Vitals'],['cc','Complaints'],['hx','Past history'],['dx','Diagnosis'],['labs','Lab trend table'],['graphs','Lab graphs'],['rx','Medicines'],['adv','Advice'],['tests','Tests before next visit'],['next','Next visit'],['refto','Referred to'],['renal','Dialysis / transplant'],['vacc','Vaccinations'],['sign','Signature image'],['links','Website & QR code'],['foot','Footer note']];
+function printOpts(){return Object.assign({vitals:true,cc:true,hx:true,dx:true,labs:true,graphs:false,rx:true,adv:true,tests:true,next:true,links:true,foot:true,labN:5,labRows:'all',labCompact:false,lh:true,refby:true,allergy:true,refto:true,renal:true,vacc:true,sign:true,preprinted:true,ppTop:45,mSide:15,mTop:12,mBottom:12},db.settings.print||{})}
+function paperPad(){const pr=effOpts();return `padding:${+pr.mTop}mm ${+pr.mSide}mm ${+pr.mBottom}mm`}
 function printPanel(){const pr=printOpts();return `<details class="pp" open><summary>What to print</summary><div class="ppgrid">
   ${PRINT_PARTS.map(([k,l])=>`<label class="chk"><input type="checkbox" data-pp="${k}" ${pr[k]?'checked':''}>${l}</label>`).join('')}
   <label class="chk">Lab dates on prescription <select class="inp" data-pp="labN" style="width:auto;padding:4px 8px">${[1,2,3,5,8].map(n=>`<option${pr.labN==n?' selected':''}>${n}</option>`).join('')}</select></label>
@@ -731,7 +742,9 @@ function printPanel(){const pr=printOpts();return `<details class="pp" open><sum
   <label class="chk"><input type="checkbox" data-pp="labCompact" ${pr.labCompact?'checked':''}>Compact lab table (two columns side by side)</label></div>
   <div class="ppgrid" style="margin-top:10px"><b style="grid-column:1/-1;font-size:13px">Page margins (mm) · the preview below shows them exactly</b>
   ${[['mSide','Left & right',[0,5,10,15,20,25,30,35]],['mTop','Top',[0,5,10,12,15,20,25,30,40,50,60,70]],['mBottom','Bottom',[0,5,10,12,15,20,25,30,40]]].map(([k,l,ns])=>`<label class="chk">${l} <select class="inp" data-pp="${k}" style="width:auto;padding:4px 8px">${ns.map(n=>`<option${+pr[k]===n?' selected':''}>${n}</option>`).join('')}</select></label>`).join('')}
-  <p class="hint" style="grid-column:1/-1;margin:0">Printing on your own pre-printed letterhead? Untick “Clinic header” and raise the top margin to clear the printed header.</p></div>
+  <label class="chk" style="grid-column:1/-1"><input type="checkbox" data-pp="preprinted" ${pr.preprinted?'checked':''}>I print on my pre-printed clinic paper: leave the top blank and leave out the clinic header (the WhatsApp PDF keeps it)</label>
+  <label class="chk">Blank space at the top <select class="inp" data-pp="ppTop" style="width:auto;padding:4px 8px">${[25,30,35,40,45,50,55,60,65,70,80].map(n=>`<option${+pr.ppTop===n?' selected':''}>${n}</option>`).join('')}</select> mm</label>
+  <p class="hint" style="grid-column:1/-1;margin:0">Measure your printed header with a ruler and add a few millimetres.</p></div>
   <div id="pp_pick">${pickChips()}</div>
   <p class="hint" style="margin:6px 0 0">Your choices are remembered for the next prescriptions.</p></details>`}
 function printTests(){return db.settings.printTests||['cr','egfr','urea','na','k','hb']}
@@ -753,10 +766,10 @@ const standalone=navigator.standalone===true||(!!window.matchMedia&&matchMedia('
 const touchy=(navigator.maxTouchPoints||0)>0||('ontouchend' in document);
 const usePdfPrint=()=>framed||isIOS||standalone||touchy;
 function doPrint(kind){if(cur.draft)touchVisit();
-  if(!usePdfPrint()){const M=printOpts();let st=$('#pagestyle');if(!st){st=document.createElement('style');st.id='pagestyle';document.head.appendChild(st)}
+  if(!usePdfPrint()){pvMode='paper';const M=effOpts();let st=$('#pagestyle');if(!st){st=document.createElement('style');st.id='pagestyle';document.head.appendChild(st)}
     st.textContent=`@media print{@page{size:A4;margin:${+M.mTop}mm ${+M.mSide}mm ${+M.mBottom}mm}#printArea .paper{padding:0!important}}`;
     $('#printArea').innerHTML=kind==='lab'?labHTML():kind==='receipt'?receiptHTML():rxHTML();
-    let opened=false;const on=()=>{opened=true};addEventListener('beforeprint',on,{once:true});window.print();
+    pvMode=null;let opened=false;const on=()=>{opened=true};addEventListener('beforeprint',on,{once:true});window.print();
     setTimeout(()=>{removeEventListener('beforeprint',on);if(!opened)pdfFlow(kind,'print')},1500)}
   else pdfFlow(kind,'print')}
 function normFreq(s){s=String(s||'').trim();if(/^[\d½¼¾\/\s.-]+$/.test(s))s=s.replace(/\s+/g,'').replace(/1\/2/g,'½').replace(/1\/4/g,'¼').replace(/3\/4/g,'¾');return s}
@@ -795,7 +808,7 @@ function rxHTML(langOverride){
   const lang=langOverride||rxLang(p),L=L_(lang),loc=lang!=='en';
   const H=k=>TR.en[k]+(loc?` <span class="loc">· ${esc(L[k])}</span>`:'');
   const sub=t=>t?`<div class="sub">${esc(t)}</div>`:'';const lo=t=>loc&&t?`<div class="loc">${esc(t)}</div>`:'';
-  const pr=printOpts();const dates=Object.keys(p.labs).sort().filter(d=>allTests().some(t=>labVal(p,d,t.k))).slice(-(+pr.labN||5));
+  const pr=effOpts();const dates=Object.keys(p.labs).sort().filter(d=>allTests().some(t=>labVal(p,d,t.k))).slice(-(+pr.labN||5));
   const tests=rxLabRows(p,dates,allTests().filter(t=>dates.some(d=>labVal(p,d,t.k))),pr);
   const vit=[['BP',v.vitals.bp,'mmHg'],['Pulse',v.vitals.pulse,'/min'],['Weight',v.vitals.wt,'kg'],['Height',v.vitals.ht,'cm'],['BMI',bmi(v),''],['SpO₂',v.vitals.spo2,'%'],['RBS',v.vitals.rbs,'mg/dL']].filter(x=>x[1]);
   const usesFreq=v.rx.some(r=>/^[\d½]/.test(r.freq));
@@ -805,6 +818,7 @@ function rxHTML(langOverride){
    <div class="pt"><span><b>Name:</b> ${esc(p.name)}</span><span><b>Age/Sex:</b> ${ageAt(p,v.date)} y / ${esc(p.sex)}</span><span><b>UHID:</b> ${esc(p.uhid)}</span><span><b>Phone:</b> ${esc(p.phone)}</span><span><b>Date:</b> ${dmy(v.date)}</span>${(v.amended||[]).length?`<span><b>Amended:</b> ${v.amended.map(d=>dmy(d)).join(', ')}</span>`:''}${pr.refby&&refBy?`<span><b>Ref. by:</b> ${esc(refBy)}</span>`:''}</div>
    ${pr.allergy&&p.allergy?`<div class="allergy"><b>Allergies:</b> ${esc(p.allergy)}</div>`:''}
    ${pr.renal&&renalSummary(p)?`<div class="pt"><span><b>${p.renal.type==='tx'?'Transplant':'Dialysis'}:</b> ${esc(renalSummary(p))}</span></div>`:''}
+   ${pr.vacc&&vaccSummary(p)?`<div class="pt"><span><b>Vaccinations:</b> ${esc(vaccSummary(p))}</span></div>`:''}
    ${pr.vitals&&vit.length?`<div class="pt">${vit.map(x=>`<span><b>${x[0]}:</b> ${esc(x[1])} ${x[2]}</span>`).join('')}</div>`:''}
    ${pr.cc&&v.complaints.trim()?`<h4>Complaints</h4><div>${esc(tidy(v.complaints)).replace(/\n/g,'<br>')}</div>`:''}
    ${pr.hx&&(p.history||'').trim()?`<h4>Past history</h4><div>${esc(tidy(p.history)).replace(/\n/g,'<br>')}</div>`:''}
@@ -812,11 +826,11 @@ function rxHTML(langOverride){
    ${pr.labs&&tests.length?`<h4>Investigations</h4>${rxLabBlock(p,dates,tests,pr)}
      <div class="legend">eGFR by CKD-EPI 2021 (creatinine). ↑ above, ↓ below the usual range.</div>`:''}
    ${pr.graphs&&paperCharts(p,4)?`<h4>Trends</h4>${paperCharts(p,4)}`:''}
-   ${pr.rx&&v.rx.length?`<div class="rxsym">℞ <span style="font-family:inherit;font-size:13px;font-weight:600">${H('hrx')}</span></div><table><thead><tr><th style="width:24px">#</th><th>Medicine</th><th>Dose${loc?`<div class="loc">${esc(L.hhow)}</div>`:''}</th><th>When</th><th>Duration${loc?`<div class="loc">${esc(L.hdur)}</div>`:''}</th></tr></thead><tbody>
-     ${v.rx.map((r,i)=>`<tr><td>${i+1}</td><td>${r.brand?`<div class="brandn">${esc(r.brand)}</div><div class="gen">${esc(r.drug)}</div>`:`<b>${esc(r.drug)}</b>`}${r.note?`<div>${esc(r.note)}</div>${lo(cacheOf(r.note,lang))}`:''}</td><td>${esc(r.freq)}${sub(freqLocal(r.freq,'en'))}${lo(freqLocal(r.freq,lang)||cacheOf(r.freq,lang))}</td><td>${esc(r.timing==='—'?'':r.timing)}${lo(timingLocal(r.timing,lang)||cacheOf(r.timing,lang))}</td><td>${esc(r.dur)}${lo(durLocal(r.dur,lang)||cacheOf(r.dur,lang))}</td></tr>`).join('')}</tbody></table>
+   ${pr.rx&&v.rx.length?`<div class="rxsym">℞ <span style="font-family:inherit;font-size:13px;font-weight:600">${H('hrx')}</span></div><table><thead><tr><th style="width:24px">#</th><th>Medicine</th><th>Route</th><th>Dose${loc?`<div class="loc">${esc(L.hhow)}</div>`:''}</th><th>When</th><th>Duration${loc?`<div class="loc">${esc(L.hdur)}</div>`:''}</th></tr></thead><tbody>
+     ${v.rx.map((r,i)=>`<tr><td>${i+1}</td><td>${r.brand?`<div class="brandn">${esc(r.brand)}</div><div class="gen">${esc(r.drug)}</div>`:`<b>${esc(r.drug)}</b>`}${r.note?`<div>${esc(r.note)}</div>${lo(cacheOf(r.note,lang))}`:''}</td><td>${esc(rtOf(r))}${lo(routeLocal(rtOf(r),lang)||cacheOf(rtOf(r),lang))}</td><td>${esc(r.freq)}${sub(freqLocal(r.freq,'en'))}${lo(freqLocal(r.freq,lang)||cacheOf(r.freq,lang))}</td><td>${esc(r.timing==='—'?'':r.timing)}${lo(timingLocal(r.timing,lang)||cacheOf(r.timing,lang))}</td><td>${esc(r.dur)}${lo(durLocal(r.dur,lang)||cacheOf(r.dur,lang))}</td></tr>`).join('')}</tbody></table>
      ${usesFreq?`<div class="legend">1-0-1 = ${TR.en.m} – ${TR.en.a} – ${TR.en.n}${loc?` <span class="loc">(${esc(L.m)} – ${esc(L.a)} – ${esc(L.n)})</span>`:''}</div>`:''}`:''}
    ${pr.adv&&v.advice.length?`<h4>${H('hadv')}</h4><ul>${v.advice.map(a=>`<li>${esc(a)}${lo(adviceLocal(a,lang))}</li>`).join('')}</ul>`:''}
-   ${pr.tests&&v.testsAdvised.trim()?`<h4>${H('htest')}</h4><div>${esc(tidy(v.testsAdvised))}</div>`:''}
+   ${pr.tests&&v.testsAdvised.trim()?`<h4>${H('htest')}</h4><div class="testp">${esc(tidy(v.testsAdvised))}</div>`:''}
    ${pr.refto&&(v.referTo||[]).length?`<h4>Referred to</h4><ul>${v.referTo.map(r=>`<li><b>${esc(r.name)}</b>${r.spec?' ('+esc(r.spec)+')':''}${r.note?' – '+esc(r.note):''}</li>`).join('')}</ul>`:''}
    ${pr.next&&v.followUp?`<h4>${H('hnext')}</h4><div><b>${dmy(v.followUp)}</b></div>`:''}
    ${sigBlock()}
@@ -885,7 +899,8 @@ function waText(){
   const pr=printOpts();if(pr.dx&&v.diagnosis.length)t+=`Diagnosis: ${v.diagnosis.join(', ')}\n`;
   const lang=rxLang(p),L=L_(lang),loc=lang!=='en',hd=k=>TR.en[k]+(loc?' / '+L[k]:'');
   if(pr.rx&&v.rx.length)t+=`\n*${hd('hrx')}*\n`+v.rx.map((r,i)=>{const f=freqLocal(r.freq,lang)||cacheOf(r.freq,lang)||r.freq,tm=loc?(timingLocal(r.timing,lang)||cacheOf(r.timing,lang)||(r.timing!=='—'?r.timing:'')):(r.timing!=='—'?r.timing.toLowerCase():''),du=(loc&&(durLocal(r.dur,lang)||cacheOf(r.dur,lang)))||r.dur;
-    return `${i+1}. ${r.brand?r.brand+' ('+r.drug+')':r.drug}: ${r.freq}${f&&f!==r.freq?' ('+f+')':''}${tm?', '+tm:''}, ${du}${r.note?' ('+r.note+')':''}`}).join('\n')+'\n';
+    const rt=rtOf(r),rtl=rt&&rt!=='Oral'?` [${(loc&&routeLocal(rt,lang))||rt}]`:'';
+    return `${i+1}. ${r.brand?r.brand+' ('+r.drug+')':r.drug}${rtl}: ${r.freq}${f&&f!==r.freq?' ('+f+')':''}${tm?', '+tm:''}, ${du}${r.note?' ('+r.note+')':''}`}).join('\n')+'\n';
   if(pr.adv&&v.advice.length)t+=`\n*${hd('hadv')}*\n`+v.advice.map(a=>'• '+(adviceLocal(a,lang)||a)).join('\n')+'\n';
   if(pr.tests&&v.testsAdvised.trim())t+=`\n${hd('htest')}: ${tidy(v.testsAdvised)}\n`;
   if(pr.refto&&(v.referTo||[]).length)t+=`\nReferred to: ${v.referTo.map(r=>r.name+(r.spec?' ('+r.spec+')':'')+(r.note?' – '+r.note:'')).join('; ')}\n`;
@@ -973,7 +988,7 @@ function settingsForm(){
    <label class="f">Footer note<textarea class="inp" id="s_footer">${esc(s.footer)}</textarea></label>
    <h3 style="font-size:16px;margin-top:6px">Signature &amp; logo</h3>
    <p class="hint">Sign on white paper and take a photo; the white background is removed automatically. Untick “Signature image” in What to print to leave it off.</p>
-   <div class="row"><label class="btn" for="sig_in">Upload signature</label><input type="file" id="sig_in" accept="image/*" hidden><span id="sigprev">${imgOK(s.sigImg)?`<img src="${s.sigImg}" alt="Signature" style="max-height:44px;vertical-align:middle;background:#fff;padding:2px"> <button class="x" data-a="sigDel">remove</button>`:''}</span></div>
+   <div class="row"><button class="btn" data-a="sigPad">Draw signature on screen</button><label class="btn" for="sig_in">Upload a photo of it</label><input type="file" id="sig_in" accept="image/*" hidden><span id="sigprev">${imgOK(s.sigImg)?`<img src="${s.sigImg}" alt="Signature" style="max-height:44px;vertical-align:middle;background:#fff;padding:2px"> <button class="x" data-a="sigDel">remove</button>`:''}</span></div>
    <div class="row"><label class="btn" for="logo_in">Upload clinic logo</label><input type="file" id="logo_in" accept="image/*" hidden><span id="logoprev">${imgOK(s.logoImg)?`<img src="${s.logoImg}" alt="Logo" style="max-height:44px;vertical-align:middle"> <button class="x" data-a="logoDel">remove</button>`:''}</span></div>
    <p class="hint" id="img_st" role="status"></p>
    <h3 style="font-size:16px;margin-top:6px">Fees</h3>
@@ -981,6 +996,8 @@ function settingsForm(){
      <label class="f" style="flex-direction:row;align-items:center;gap:6px">Follow-up ₹<input class="inp" id="s_feeFollow" inputmode="numeric" style="width:110px" value="${esc(s.feeFollow||'')}"></label></div>
    <h3 style="font-size:16px;margin-top:6px">Prescription</h3>
    <label class="f">Usual language for patients (you can change it per patient in the preview)<select class="inp" id="s_defaultLang">${Object.entries(LANGS).map(([k,n])=>`<option value="${k}"${k===(s.defaultLang||'en')?' selected':''}>${k==='en'?n:'English + '+n}</option>`).join('')}</select></label>
+   <label class="chk"><input type="checkbox" id="s_preprinted" ${printOpts().preprinted?'checked':''}>I print on my pre-printed clinic paper: leave the top blank (the WhatsApp PDF keeps the clinic header)</label>
+   <label class="f" style="flex-direction:row;align-items:center;gap:6px">Blank space at the top <select class="inp" id="s_ppTop" style="width:auto">${[25,30,35,40,45,50,55,60,65,70,80].map(n=>`<option${+printOpts().ppTop===n?' selected':''}>${n}</option>`).join('')}</select> mm</label>
    <label class="chk"><input type="checkbox" id="s_autoRepeat" ${s.autoRepeat!==false?'checked':''}>At a follow-up visit, have the last visit’s medicines, diagnosis and advice ready</label>
    <h3 style="font-size:16px;margin-top:6px">Your website &amp; app</h3>
    <p class="hint">Shown to patients so they can book, read about the clinic, and get your app.</p>
@@ -1039,7 +1056,7 @@ async function makePdf(html){
   const host=document.createElement('div');host.setAttribute('aria-hidden','true');
   host.style.cssText='position:absolute;left:0;top:0;width:794px;z-index:-1;pointer-events:none';
   host.innerHTML=html;document.body.appendChild(host);
-  const M=printOpts(),side=+M.mSide,mt=+M.mTop,mb=+M.mBottom,CW=210-2*side,PXMM=794/210;
+  const M=effOpts(),side=+M.mSide,mt=+M.mTop,mb=+M.mBottom,CW=210-2*side,PXMM=794/210;
   const paper=host.firstElementChild;paper.style.boxShadow='none';paper.style.padding='0';paper.style.maxWidth='none';paper.style.width=Math.round(CW*PXMM)+'px';
   try{
     await ensureFont(rxLang(P(cur.pid)));if(document.fonts&&document.fonts.ready)await document.fonts.ready;
@@ -1072,7 +1089,7 @@ function pdfName(){const p=P(cur.pid),v=curVisit();return `Rx_${p.name.replace(/
 async function pdfFlow(kind,purpose){const lab=kind==='lab',rc=kind==='receipt',pr=purpose==='print';const what=lab?'lab report':rc?'receipt':'prescription';
   openModal(`<h3>${pr?'Print '+what:what[0].toUpperCase()+what.slice(1)+' PDF'}</h3><p id="pdf_st">Making the A4 PDF…</p><div class="row" id="pdf_act"></div><div class="mrow"><button class="btn" data-a="close">Close</button></div>`);
   try{
-    const blob=await makePdf(lab?labHTML():rc?receiptHTML():rxHTML());lastPdf={blob,name:lab?pdfName().replace(/^Rx_/,'Labs_'):rc?pdfName().replace(/^Rx_/,'Receipt_'):pdfName()};
+    const keep=pvMode;pvMode=pr?'paper':'pdf';let blob;try{blob=await makePdf(lab?labHTML():rc?receiptHTML():rxHTML())}finally{pvMode=keep}lastPdf={blob,name:lab?pdfName().replace(/^Rx_/,'Labs_'):rc?pdfName().replace(/^Rx_/,'Receipt_'):pdfName()};
     if(!$('#pdf_st'))return;
     const file=typeof File==='function'?new File([blob],lastPdf.name,{type:'application/pdf'}):null;
     const canShare=!framed&&file&&navigator.canShare&&navigator.canShare({files:[file]});
@@ -1127,7 +1144,7 @@ const tidy=t=>String(t||'').replace(/[,;\s]+$/,'').replace(/,\s*\n/g,'\n');
 function topLearned(field,base,n){const m=phr().phr[field]||{};return Object.keys(m).filter(k=>!base.includes(k)).sort((a,b)=>m[b]-m[a]).slice(0,n)}
 /* medicines: remember how you usually prescribe each one */
 function drugUse(){return db.settings.drugUse=db.settings.drugUse||{}}
-function noteDrug(r){if(!r||!r.drug)return;const u=drugUse();const x=u[r.drug]=u[r.drug]||{n:0};x.freq=r.freq;x.timing=r.timing;x.dur=r.dur;x.brand=r.brand||'';save()}
+function noteDrug(r){if(!r||!r.drug)return;const u=drugUse();const x=u[r.drug]=u[r.drug]||{n:0};x.freq=r.freq;x.timing=r.timing;x.dur=r.dur;x.brand=r.brand||'';x.route=r.route||'';save()}
 
 /* ---------- previous medicines ready at follow-up ---------- */
 function prefillFromLast(d){if(db.settings.autoRepeat===false)return d;
@@ -1353,7 +1370,7 @@ function renderBill(){const box=$('#billbox');if(!box)return;const v=curVisit();
    ${b.mode?`<span class="tag paid">${b.mode==='Waived'?'NO CHARGE':'PAID · '+esc(b.mode)}${b.no?' · '+esc(b.no):''}</span>${b.mode!=='Waived'?'<button class="btn sm" data-a="receipt">Receipt</button>':''}<button class="btn sm ghost" data-a="unpay">Undo</button>`
      :`<span class="hint">Mark paid:</span>${['Cash','UPI','Card'].map(m=>`<button class="btn sm" data-a="pay" data-m="${m}">${m}</button>`).join('')}<button class="btn sm ghost" data-a="pay" data-m="Waived">No charge</button>`}</div>`}
 function receiptHTML(){const s=db.settings,p=P(cur.pid),v=curVisit(),b=v.bill||{};
-  return `<div class="paper" style="${paperPad()}">${printOpts().lh?letterhead():''}
+  return `<div class="paper" style="${paperPad()}">${effOpts().lh?letterhead():''}
    <h4 style="font-size:15px;margin-top:14px">Receipt</h4>
    <div class="pt"><span><b>Receipt No.:</b> ${esc(b.no||'')}</span><span><b>Date:</b> ${dmy((b.at||'').slice(0,10)||v.date)}</span></div>
    <div class="pt"><span><b>Received from:</b> ${esc(p.name)}</span><span><b>UHID:</b> ${esc(p.uhid)}</span><span><b>Phone:</b> ${esc(p.phone)}</span></div>
@@ -1364,11 +1381,32 @@ function receiptHTML(){const s=db.settings,p=P(cur.pid),v=curVisit(),b=v.bill||{
 
 /* ---------- signature and clinic logo ---------- */
 function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{res(i);URL.revokeObjectURL(u)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'))};i.src=u})}
-async function sigFromFile(file){const i=await loadImg(file);const k=Math.min(1,700/i.naturalWidth);const w=Math.max(1,Math.round(i.naturalWidth*k)),h=Math.max(1,Math.round(i.naturalHeight*k));
+/* Signature photo: compare every pixel with the paper around it (paper can be grey or shadowed in a phone photo),
+   keep only the ink, make the rest transparent, darken the ink a little for print, and crop to the signature. */
+async function sigFromFile(file){const i=await loadImg(file);const k=Math.min(1,900/i.naturalWidth);const w=Math.max(1,Math.round(i.naturalWidth*k)),h=Math.max(1,Math.round(i.naturalHeight*k));
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(i,0,0,w,h);const d=x.getImageData(0,0,w,h),a=d.data;
-  let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const o=(y*w+xx)*4,l=0.3*a[o]+0.59*a[o+1]+0.11*a[o+2];
-    if(l>165){a[o+3]=0}else{a[o+3]=255;const dk=Math.round(l*0.5);a[o]=a[o+1]=Math.min(a[o],dk+20);a[o+2]=Math.min(255,a[o+2]);if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}}
-  if(x1<0)throw new Error('blank');x.putImageData(d,0,0);const m=6;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w-1,x1+m);y1=Math.min(h-1,y1+m);
+  const L=new Float32Array(w*h);for(let p=0;p<w*h;p++)L[p]=0.3*a[p*4]+0.59*a[p*4+1]+0.11*a[p*4+2];
+  const S=24,gw=Math.ceil(w/S),gh=Math.ceil(h/S),G=new Float32Array(gw*gh);
+  for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){const v=[];for(let y=gy*S;y<Math.min(h,gy*S+S);y+=2)for(let xx=gx*S;xx<Math.min(w,gx*S+S);xx+=2)v.push(L[y*w+xx]);v.sort((m,n)=>m-n);G[gy*gw+gx]=v[Math.floor(v.length*0.7)]||255}
+  const bgAt=(xx,y)=>{const fx=Math.min(gw-1,Math.max(0,xx/S-0.5)),fy=Math.min(gh-1,Math.max(0,y/S-0.5)),x0=Math.floor(fx),y0=Math.floor(fy),x1=Math.min(gw-1,x0+1),y1=Math.min(gh-1,y0+1),tx=fx-x0,ty=fy-y0;
+    return (G[y0*gw+x0]*(1-tx)+G[y0*gw+x1]*tx)*(1-ty)+(G[y1*gw+x0]*(1-tx)+G[y1*gw+x1]*tx)*ty};
+  const A=new Float32Array(w*h);
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const p=y*w+xx,bg=bgAt(xx,y),diff=bg-L[p],need=Math.max(22,bg*0.18);A[p]=Math.max(0,Math.min(1,(diff-need*0.6)/(need*0.8)))}
+  // keep only the pen strokes: large connected pieces of ink; specks of dust and paper fibre are dropped
+  const lab=new Int32Array(w*h),sizes=[0],q=new Int32Array(w*h);let n=0;
+  for(let p0=0;p0<w*h;p0++){if(A[p0]<=0.5||lab[p0])continue;n++;let qs=0,qe=0;q[qe++]=p0;lab[p0]=n;let cnt=0;
+    while(qs<qe){const p=q[qs++];cnt++;const y=(p/w)|0,xx=p-y*w;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const yy=y+dy,x2=xx+dx;if(yy<0||yy>=h||x2<0||x2>=w)continue;const r=yy*w+x2;if(A[r]>0.5&&!lab[r]){lab[r]=n;q[qe++]=r}}}
+    sizes.push(cnt)}
+  if(n===0)throw new Error('blank');const big=Math.max(...sizes),minKeep=Math.max(60,big*0.03);const keep=sizes.map(z=>z>=minKeep);
+  const K=new Uint8Array(w*h);for(let p=0;p<w*h;p++)if(lab[p]&&keep[lab[p]])K[p]=1;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const p=y*w+xx,o=p*4;let near=K[p];
+    if(!near&&A[p]>0.02)for(let dy=-1;dy<=1&&!near;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy,x2=xx+dx;if(yy>=0&&yy<h&&x2>=0&&x2<w&&K[yy*w+x2]){near=1;break}}
+    if(!near||A[p]<=0.02){a[o+3]=0;continue}
+    a[o]=Math.round(a[o]*0.55);a[o+1]=Math.round(a[o+1]*0.55);a[o+2]=Math.round(Math.min(255,a[o+2]*0.8));a[o+3]=Math.round(A[p]*255);
+    if(K[p]){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)throw new Error('blank');x.putImageData(d,0,0);const m=8;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w-1,x1+m);y1=Math.min(h-1,y1+m);
   const c2=document.createElement('canvas');c2.width=x1-x0+1;c2.height=y1-y0+1;c2.getContext('2d').drawImage(c,x0,y0,c2.width,c2.height,0,0,c2.width,c2.height);return c2.toDataURL('image/png')}
 async function logoFromFile(file){const i=await loadImg(file);const k=Math.min(1,400/Math.max(i.naturalWidth,i.naturalHeight));const c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/png')}
@@ -1430,6 +1468,58 @@ setInterval(()=>{if(db&&db.settings.pinHash&&!locked&&Date.now()-lastAct>(+db.se
 ['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},true));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>60000)lockNow()});
 
+/* ---------- route of administration ---------- */
+const ROUTES=['Oral','IV','IM','SC','SL','Intranasal','Inhaled','Topical','Eye drops','Ear drops','Per rectal','Transdermal'];
+const ROUTE_TR={
+ hi:['मुँह से','नस में इंजेक्शन','मांसपेशी में इंजेक्शन','त्वचा के नीचे इंजेक्शन','जीभ के नीचे','नाक में','साँस से (इनहेलर)','त्वचा पर लगाएँ','आँख में','कान में','गुदा मार्ग से','त्वचा पर पैच'],
+ mr:['तोंडाने','शिरेत इंजेक्शन','स्नायूत इंजेक्शन','त्वचेखाली इंजेक्शन','जिभेखाली','नाकात','श्वासाद्वारे (इनहेलर)','त्वचेवर लावा','डोळ्यात','कानात','गुदद्वाराद्वारे','त्वचेवर पॅच'],
+ gu:['મોં વાટે','નસમાં ઇન્જેક્શન','સ્નાયુમાં ઇન્જેક્શન','ચામડી નીચે ઇન્જેક્શન','જીભ નીચે','નાકમાં','શ્વાસ દ્વારા (ઇન્હેલર)','ચામડી પર લગાવો','આંખમાં','કાનમાં','ગુદા માર્ગે','ચામડી પર પેચ'],
+ kn:['ಬಾಯಿಯ ಮೂಲಕ','ರಕ್ತನಾಳಕ್ಕೆ ಚುಚ್ಚುಮದ್ದು','ಸ್ನಾಯುವಿಗೆ ಚುಚ್ಚುಮದ್ದು','ಚರ್ಮದಡಿ ಚುಚ್ಚುಮದ್ದು','ನಾಲಿಗೆಯ ಕೆಳಗೆ','ಮೂಗಿನಲ್ಲಿ','ಉಸಿರಿನ ಮೂಲಕ (ಇನ್ಹೇಲರ್)','ಚರ್ಮದ ಮೇಲೆ ಹಚ್ಚಿ','ಕಣ್ಣಿಗೆ','ಕಿವಿಗೆ','ಗುದದ್ವಾರದ ಮೂಲಕ','ಚರ್ಮದ ಮೇಲೆ ಪ್ಯಾಚ್'],
+ ml:['വായിലൂടെ','ഞരമ്പിൽ കുത്തിവയ്പ്പ്','പേശിയിൽ കുത്തിവയ്പ്പ്','തൊലിക്കടിയിൽ കുത്തിവയ്പ്പ്','നാവിനടിയിൽ','മൂക്കിൽ','ശ്വസനത്തിലൂടെ (ഇൻഹേലർ)','തൊലിയിൽ പുരട്ടുക','കണ്ണിൽ','ചെവിയിൽ','മലദ്വാരത്തിലൂടെ','തൊലിയിൽ പാച്ച്'],
+ te:['నోటి ద్వారా','సిరలోకి ఇంజెక్షన్','కండరంలోకి ఇంజెక్షన్','చర్మం కింద ఇంజెక్షన్','నాలుక కింద','ముక్కులో','శ్వాస ద్వారా (ఇన్హేలర్)','చర్మంపై రాయండి','కంటిలో','చెవిలో','మలద్వారం ద్వారా','చర్మంపై ప్యాచ్'],
+ or:['ପାଟି ଦେଇ','ଶିରାରେ ଇଞ୍ଜେକ୍ସନ','ମାଂସପେଶୀରେ ଇଞ୍ଜେକ୍ସନ','ଚର୍ମ ତଳେ ଇଞ୍ଜେକ୍ସନ','ଜିଭ ତଳେ','ନାକରେ','ନିଶ୍ୱାସ ଦ୍ୱାରା (ଇନହେଲର)','ଚର୍ମରେ ଲଗାନ୍ତୁ','ଆଖିରେ','କାନରେ','ମଳଦ୍ୱାର ଦେଇ','ଚର୍ମରେ ପ୍ୟାଚ'],
+ bn:['মুখে','শিরায় ইনজেকশন','মাংসপেশিতে ইনজেকশন','চামড়ার নিচে ইনজেকশন','জিভের নিচে','নাকে','শ্বাসের মাধ্যমে (ইনহেলার)','চামড়ায় লাগান','চোখে','কানে','মলদ্বার দিয়ে','চামড়ায় প্যাচ'],
+ pa:['ਮੂੰਹ ਰਾਹੀਂ','ਨਾੜੀ ਵਿੱਚ ਟੀਕਾ','ਮਾਸਪੇਸ਼ੀ ਵਿੱਚ ਟੀਕਾ','ਚਮੜੀ ਹੇਠ ਟੀਕਾ','ਜੀਭ ਹੇਠਾਂ','ਨੱਕ ਵਿੱਚ','ਸਾਹ ਰਾਹੀਂ (ਇਨਹੇਲਰ)','ਚਮੜੀ ਤੇ ਲਗਾਓ','ਅੱਖ ਵਿੱਚ','ਕੰਨ ਵਿੱਚ','ਗੁਦਾ ਰਾਹੀਂ','ਚਮੜੀ ਤੇ ਪੈਚ'],
+ as:['মুখেৰে','শিৰাত বেজী','মাংসপেশীত বেজী','ছালৰ তলত বেজী','জিভাৰ তলত','নাকত','উশাহৰ জৰিয়তে (ইনহেলাৰ)','ছালত লগাওক','চকুত','কাণত','মলদ্বাৰেদি','ছালত পেচ']};
+function routeOf(drug){const d=String(drug||'');
+  if(/\bs\.?\s?c\.?(\s|$)|subcut/i.test(d))return 'SC';if(/\bi\.?\s?v\.?(\s|$)|intraven/i.test(d))return 'IV';if(/\bi\.?\s?m\.?(\s|$)|intramusc/i.test(d))return 'IM';
+  if(/\bs\.?l\.?(\s|$)|sublingual/i.test(d))return 'SL';if(/nasal/i.test(d))return 'Intranasal';if(/inhal|rotacap|respule|nebul/i.test(d))return 'Inhaled';
+  if(/\beye\s*drop/i.test(d))return 'Eye drops';if(/\bear\s*drop/i.test(d))return 'Ear drops';if(/suppos|enema/i.test(d))return 'Per rectal';if(/\bpatch\b/i.test(d))return 'Transdermal';
+  if(/\b(cream|oint|ointment|gel|lotion)\b/i.test(d))return 'Topical';if(/^\s*inj/i.test(d))return '';return 'Oral'}
+const rtOf=r=>r.route||routeOf(r.drug);
+function routeLocal(rt,lang){const i=ROUTES.indexOf(rt);return lang!=='en'&&i>=0&&ROUTE_TR[lang]?ROUTE_TR[lang][i]:''}
+/* ---------- vaccinations (patient record) ---------- */
+const VACCS=['Hepatitis B','Influenza','Pneumococcal (PCV20)','Pneumococcal (PCV13)','Pneumococcal (PPSV23)','Herpes zoster (recombinant)','Tdap / Td','COVID-19','HPV','Varicella','MMR','Hepatitis A','Typhoid','Anti-HBs titre'];
+const VDOSE=['Dose 1','Dose 2','Dose 3','Dose 4','Booster','Annual dose','Result'];
+function vaccSorted(p){return (p.vacc||[]).slice().sort((a,b)=>a.v.localeCompare(b.v)||(a.date||'').localeCompare(b.date||''))}
+function vaccSummary(p){const g={};vaccSorted(p).forEach(x=>{(g[x.v]=g[x.v]||[]).push([x.dose,x.date?dmy(x.date):''].filter(Boolean).join(' ')+(x.note?` (${x.note})`:''))});
+  return Object.entries(g).map(([v,a])=>`${v}: ${a.join(', ')}`).join('; ')}
+function vaccHTML(p){const L=vaccSorted(p);
+  return `${L.length?`<div class="scroll" style="border:0"><table class="mini"><thead><tr><th>Vaccine</th><th>Dose</th><th>Date</th><th>Note / result</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.v)}</td><td>${esc(x.dose)}</td><td>${x.date?dmy(x.date):''}</td><td>${esc(x.note||'')}</td><td><button class="x" data-a="vacDel" data-id="${x.id}">remove</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No vaccinations recorded yet.</p>'}
+   <div class="row tabgroup" data-next="vc_add" style="margin-top:10px"><input class="inp" id="vc_v" list="dl_vacc" placeholder="Vaccine, e.g. Hepatitis B" enterkeyhint="next" style="flex:2 1 190px;width:auto">
+     <input class="inp" id="vc_dose" list="dl_vdose" placeholder="Dose" enterkeyhint="next" style="flex:1 1 110px;width:auto"><input class="inp" type="date" id="vc_date" value="${today()}" style="flex:1 1 150px;width:auto">
+     <input class="inp" id="vc_note" placeholder="Note or result, e.g. anti-HBs 120 mIU/mL" enterkeyhint="next" style="flex:2 1 210px;width:auto"><button class="btn sm" id="vc_add" data-a="vacAdd">Add vaccination</button></div>
+   <datalist id="dl_vacc">${VACCS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="dl_vdose">${VDOSE.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`}
+/* ---------- draw a signature on the screen ---------- */
+function sigPad(){openModal(`<h3>Draw your signature</h3><p class="hint">Sign with your finger or an Apple Pencil, as you would on paper.</p>
+  <canvas id="sigc" width="700" height="240" style="width:100%;max-width:700px;aspect-ratio:700/240;border:1px solid var(--line);border-radius:8px;background:#fff;touch-action:none"></canvas>
+  <div class="mrow"><button class="btn" data-a="sigClear">Clear</button><button class="btn" data-a="settings">Cancel</button><button class="btn pri" data-a="sigSave">Use this signature</button></div><p class="hint" id="sigpad_st" role="status"></p>`);
+  const c=$('#sigc'),x=c.getContext('2d');x.lineWidth=3.4;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#14206b';let down=false,last=null;
+  const pt=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+  c.addEventListener('pointerdown',e=>{down=true;last=pt(e);try{c.setPointerCapture(e.pointerId)}catch(err){}});
+  c.addEventListener('pointermove',e=>{if(!down)return;const p=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(p[0],p[1]);x.stroke();last=p});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>c.addEventListener(ev,()=>{down=false}))}
+function trimCanvas(c){const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=-1,y1=-1;
+  for(let y=0;y<c.height;y++)for(let i=0;i<c.width;i++){if(d[(y*c.width+i)*4+3]>20){if(i<x0)x0=i;if(i>x1)x1=i;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)return null;const m=6;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(c.width-1,x1+m);y1=Math.min(c.height-1,y1+m);
+  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o.toDataURL('image/png')}
+/* ---------- pre-printed clinic paper: printouts leave the top blank; the WhatsApp PDF keeps the header ---------- */
+let pvMode=null;
+const curMode=()=>pvMode||(printOpts().preprinted?'paper':'pdf');
+function effOpts(){const pr=printOpts();if(pr.preprinted&&curMode()==='paper'){pr.lh=false;pr.mTop=+pr.ppTop||45}return pr}
+function modeSel(){return printOpts().preprinted?`<label class="chk" style="margin:4px 0">Show as <select class="inp" id="pv_mode" style="width:auto"><option value="paper"${curMode()==='paper'?' selected':''}>Printed on my clinic paper (top left blank)</option><option value="pdf"${curMode()==='pdf'?' selected':''}>PDF for WhatsApp (with clinic header)</option></select></label>`:''}
+function sigNote(){return imgOK(db.settings.sigImg)?'':'<div class="warn row"><span style="flex:1">Your signature is not set up yet, so it will not print.</span><button class="btn sm" data-a="settings">Add signature</button></div>'}
+
 /* ---------- events ---------- */
 function setStatus(t){const el=$('#status');if(el)el.textContent=t}
 document.addEventListener('click',e=>{
@@ -1480,10 +1570,10 @@ document.addEventListener('click',e=>{
   case 'docDel':{refDoctors().splice(+b.dataset.i,1);save();b.closest('li').remove();break}
   case 'labView':labView=b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderLabs();break;
   case 'gsel':{const k=b.dataset.k;const sel=graphSel().slice();const i=sel.indexOf(k);i<0?sel.push(k):sel.splice(i,1);db.settings.graphTests=sel;save();renderGraphs();break}
-  case 'labReport':openModal(`<div class="row" style="justify-content:space-between"><h3>Lab trend report</h3><div class="row">
+  case 'labReport':pvMode=null;openModal(`<div class="row" style="justify-content:space-between"><h3>Lab trend report</h3><div class="row">
       <button class="btn pri" data-a="pdf" data-kind="lab">PDF</button><button class="btn" data-a="printLab">Print</button><button class="btn" data-a="close">Close</button></div></div>
       <p class="hint">All report dates with the graphs you picked in the Graphs view. Print it only when you need it; it is separate from the prescription.</p>
-      <div style="overflow-x:auto">${labHTML()}</div>`,true);break;
+      ${modeSel()}<div style="overflow-x:auto" id="labbox">${labHTML()}</div>`,true);break;
   case 'printLab':doPrint('lab');break;
   case 'addDrugFree':{const t=$('#drug_q').value.trim();if(!t)return;const d=[t,'1-0-0','After food','1 month'];db.settings.myDrugs.unshift(d);addRx(d);break}
   case 'rxDel':v.rx.splice(+b.dataset.i,1);touchVisit();renderRx();break;
@@ -1496,12 +1586,12 @@ document.addEventListener('click',e=>{
   case 'saveTpl':{if(!v.rx.length){setStatus('Add medicines first, then save them as a template');return}
     openModal(`<h3>Save as template</h3><label class="f">Template name<input class="inp" id="tpl_name" autofocus placeholder="e.g. CKD 3 with diabetes"></label>
      <div class="mrow"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="saveTpl2">Save template</button></div>`);break}
-  case 'saveTpl2':{const n=$('#tpl_name').value.trim();if(!n)return;db.settings.templates.push({id:uid(),name:n,rx:v.rx.map(r=>[r.drug,r.freq,r.timing,r.dur,r.brand||'']),advice:v.advice.slice(),dx:v.diagnosis.slice()});save();closeModal();renderSheet();setStatus('Template saved');break}
-  case 'preview':if(cur.draft)touchVisit();openModal(`<div class="row" style="justify-content:space-between"><h3>Prescription preview</h3><div class="row">
+  case 'saveTpl2':{const n=$('#tpl_name').value.trim();if(!n)return;db.settings.templates.push({id:uid(),name:n,rx:v.rx.map(r=>[r.drug,r.freq,r.timing,r.dur,r.brand||'',r.route||'']),advice:v.advice.slice(),dx:v.diagnosis.slice()});save();closeModal();renderSheet();setStatus('Template saved');break}
+  case 'preview':if(cur.draft)touchVisit();pvMode=null;openModal(`<div class="row" style="justify-content:space-between"><h3>Prescription preview</h3><div class="row">
       <select class="inp" id="rx_lang" style="width:auto" aria-label="Language for the patient">${Object.entries(LANGS).map(([k,n])=>`<option value="${k}"${k===rxLang(p)?' selected':''}>${k==='en'?n:'English + '+n}</option>`).join('')}</select>
       <button class="btn pri" data-a="pdf">PDF for WhatsApp</button><button class="btn" data-a="print">Print</button><button class="btn" data-a="whatsapp">WhatsApp text</button><button class="btn" data-a="close">Close</button></div></div>
       <p class="hint">“PDF for WhatsApp” makes an A4 PDF of exactly this page and opens your iPad’s share sheet, so you can pick WhatsApp and the patient.</p>
-      ${printPanel()}<div id="tr_box"></div><div style="overflow-x:auto" id="paperbox">${rxHTML()}</div>`,true);ensureFont(rxLang(p));showTrBox();break;
+      ${sigNote()}${printPanel()}${modeSel()}<div id="tr_box"></div><div style="overflow-x:auto" id="paperbox">${rxHTML()}</div>`,true);ensureFont(rxLang(p));showTrBox();break;
   case 'pdf':pdfFlow(b.dataset.kind);break;
   case 'pdfShare':sharePdf();break;
   case 'print':doPrint('rx');break;
@@ -1518,17 +1608,24 @@ document.addEventListener('click',e=>{
     ['website','appLink','bookLink'].forEach(k=>db.settings[k]=cleanUrl(db.settings[k]));
     db.settings.linksOnRx=$('#s_linksOnRx').checked;db.settings.linksOnWa=$('#s_linksOnWa').checked;
     db.settings.feeNew=parseFloat($('#s_feeNew').value)||0;db.settings.feeFollow=parseFloat($('#s_feeFollow').value)||0;
+    db.settings.print=Object.assign(printOpts(),{preprinted:$('#s_preprinted').checked,ppTop:+$('#s_ppTop').value});
     db.settings.defaultLang=$('#s_defaultLang').value;db.settings.autoRepeat=$('#s_autoRepeat').checked;save();closeModal();break;
   case 'copyLink':{const t=$('#lk_tpl').textContent;const st=$('#lk_st');
     if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>st.textContent='Copied',()=>{getSelection().selectAllChildren($('#lk_tpl'));st.textContent='Selected: copy it from the menu'});
     else{getSelection().selectAllChildren($('#lk_tpl'))}break}
   case 'exportCsv':offerFile('nephrorx-patients-'+today()+'.csv',patientsCSV(),'text/csv',$('#csv_st'));break;
   case 'today':showToday();break;
+  case 'vacAdd':{const vv=$('#vc_v').value.trim();if(!vv){setStatus('Type or choose the vaccine first');$('#vc_v').focus();break}
+    p.vacc=p.vacc||[];p.vacc.push({id:uid(),v:vv,dose:$('#vc_dose').value.trim(),date:validISO($('#vc_date').value)?$('#vc_date').value:'',note:$('#vc_note').value.trim()});markP(p.id);save();$('#vaccbox').innerHTML=vaccHTML(p);setStatus('Vaccination added');$('#vc_v').focus();break}
+  case 'vacDel':{if(!arm(b,'tap again'))break;p.vacc=(p.vacc||[]).filter(x=>x.id!==b.dataset.id);markP(p.id);save();$('#vaccbox').innerHTML=vaccHTML(p);break}
+  case 'sigPad':sigPad();break;
+  case 'sigClear':{const c=$('#sigc');c.getContext('2d').clearRect(0,0,c.width,c.height);break}
+  case 'sigSave':{const u=trimCanvas($('#sigc'));if(!u){$('#sigpad_st').textContent='Draw your signature in the white box first.';break}db.settings.sigImg=u;save();settingsForm();$('#img_st').textContent='Signature saved. It prints on every prescription, lab report and receipt.';break}
   case 'pay':{const m=b.dataset.m;const fee=m==='Waived'?0:(parseFloat($('#b_fee').value)||defaultFee(v));
     if(m!=='Waived'&&!(fee>0)){setStatus('Enter the fee first (or tap No charge)');$('#b_fee').focus();break}const bill={fee,mode:m,at:new Date().toISOString()};
     if(m!=='Waived'){const n=db.settings.nextReceipt||1;bill.no='R-'+String(n).padStart(5,'0');db.settings.nextReceipt=n+1}v.bill=bill;touchVisit();renderBill();setStatus(m==='Waived'?'Marked no charge':`Paid ${money(fee)} by ${m}`);break}
   case 'unpay':v.bill={fee:v.bill&&v.bill.fee};touchVisit();renderBill();break;
-  case 'receipt':openModal(`<div class="row" style="justify-content:space-between"><h3>Receipt</h3><div class="row"><button class="btn pri" data-a="pdf" data-kind="receipt">PDF</button><button class="btn" data-a="printReceipt">Print</button><button class="btn" data-a="close">Close</button></div></div><div style="overflow-x:auto">${receiptHTML()}</div>`,true);break;
+  case 'receipt':pvMode=null;openModal(`<div class="row" style="justify-content:space-between"><h3>Receipt</h3><div class="row"><button class="btn pri" data-a="pdf" data-kind="receipt">PDF</button><button class="btn" data-a="printReceipt">Print</button><button class="btn" data-a="close">Close</button></div></div>${sigNote()}${modeSel()}<div style="overflow-x:auto" id="rcbox">${receiptHTML()}</div>`,true);break;
   case 'printReceipt':doPrint('receipt');break;
   case 'pinForgot':$('#pinreset').innerHTML=`<p class="hint">Type your registration number exactly as in Clinic settings (or the clinic phone number) to remove the PIN.</p><input class="inp" id="pin_rec" autocomplete="off"><button class="btn sm" data-a="pinReset" style="margin-top:6px">Remove PIN</button>`;break;
   case 'pinReset':{const norm=x=>String(x||'').replace(/[^a-z0-9]/gi,'').toLowerCase();const t=norm($('#pin_rec').value);const s=db.settings;
@@ -1585,7 +1682,7 @@ document.addEventListener('focusin',e=>{const t=e.target;if(!t.dataset||!t.datas
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.smart){const old=new Set(String(t._old||'').split(/[\n,;]+/).map(x=>x.trim()));learn(t.dataset.smart,String(t.value).split(/[\n,;]+/).map(x=>x.trim()).filter(x=>!old.has(x)).join('\n'));t._old=t.value}
   if(t.id==='rx_lang'){const p=P(cur.pid);p.lang=t.value;save();ensureFont(t.value).then(()=>{const b=$('#paperbox');if(b)b.innerHTML=rxHTML()});const b=$('#paperbox');if(b)b.innerHTML=rxHTML();showTrBox()}
-  if(t.dataset.rx&&t.tagName==='SELECT'&&t.value===CUSTOM_V){const i=+t.dataset.rx,rf=t.dataset.rf;const ph={freq:'e.g. ½-0-½ or 1 tab Mon & Thu',timing:'e.g. after breakfast',dur:'e.g. 6 weeks'}[rf];
+  if(t.dataset.rx&&t.tagName==='SELECT'&&t.value===CUSTOM_V){const i=+t.dataset.rx,rf=t.dataset.rf;const ph={freq:'e.g. ½-0-½ or 1 tab Mon & Thu',timing:'e.g. after breakfast',dur:'e.g. 6 weeks',route:'e.g. Intraperitoneal'}[rf];
     t.parentElement.innerHTML=`<input class="cust" data-rx="${i}" data-rf="${rf}" placeholder="${ph}" value="" aria-label="Custom">`;const c=document.querySelector(`.cust[data-rx="${i}"][data-rf="${rf}"]`);c.focus();return}
   if(t.dataset.rx&&t.classList.contains('cust')){const r=curVisit().rx[+t.dataset.rx];const val=t.dataset.rf==='freq'?normFreq(t.value):t.value.trim();
     r[t.dataset.rf]=val||({freq:'1-0-0',timing:'After food',dur:'1 month'}[t.dataset.rf]);noteDrug(r);touchVisit();renderRx();return}
@@ -1596,9 +1693,10 @@ document.addEventListener('change',e=>{const t=e.target;
     save();const sm=$('#renalsum');if(sm)sm.textContent=renalSummary(p)}
   if(t.id==='b_fee'){const v=curVisit();const n=parseFloat(t.value);v.bill=Object.assign({},v.bill||{},{fee:isNaN(n)?null:n});touchVisit()}
   if(t.id==='rf_name'){const d=refDoctors().find(x=>x.name.toLowerCase()===t.value.trim().toLowerCase());if(d&&d.spec&&!$('#rf_spec').value)$('#rf_spec').value=d.spec}
-  if(t.dataset.pp){const o=printOpts();const k=t.dataset.pp;o[k]=t.type==='checkbox'?t.checked:(/^(labN|mSide|mTop|mBottom)$/.test(k)?+t.value:t.value);db.settings.print=o;save();const b=$('#paperbox');if(b)b.innerHTML=rxHTML();const pk=$('#pp_pick');if(pk)pk.innerHTML=pickChips()}
+  if(t.id==='pv_mode'){pvMode=t.value;const a=$('#paperbox'),l=$('#labbox'),r=$('#rcbox');if(a)a.innerHTML=rxHTML();if(l)l.innerHTML=labHTML();if(r)r.innerHTML=receiptHTML()}
+  if(t.dataset.pp){const o=printOpts();const k=t.dataset.pp;o[k]=t.type==='checkbox'?t.checked:(/^(labN|mSide|mTop|mBottom|ppTop)$/.test(k)?+t.value:t.value);if(k==='preprinted')pvMode=null;db.settings.print=o;save();const b=$('#paperbox');if(b)b.innerHTML=rxHTML();const pk=$('#pp_pick');if(pk)pk.innerHTML=pickChips()}
   if(t.id==='tpl'&&t.value){const tp=db.settings.templates.find(x=>x.id===t.value),v=curVisit();const have=new Set(v.rx.map(r=>r.drug));
-    tp.rx.forEach(r=>{if(!have.has(r[0]))v.rx.push({brand:r[4]||'',drug:r[0],freq:r[1],timing:r[2],dur:r[3],note:''})});
+    tp.rx.forEach(r=>{if(!have.has(r[0]))v.rx.push({brand:r[4]||'',drug:r[0],route:r[5]||routeOf(r[0]),freq:r[1],timing:r[2],dur:r[3],note:''})});
     (tp.advice||[]).forEach(a=>{const s=typeof a==='number'?ADVICE[a]:a;if(s&&!v.advice.includes(s))v.advice.push(s)});(tp.dx||[]).forEach(d=>{if(!v.diagnosis.includes(d))v.diagnosis.push(d)});touchVisit();t.value='';renderRx();renderAdvice();renderDx();setStatus('Template applied: '+tp.name)}
 });
 /* Tab and Return move through the vitals and dialysis/transplant fields in order, dropdowns and dates included

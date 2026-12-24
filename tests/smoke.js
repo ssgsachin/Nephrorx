@@ -33,6 +33,7 @@ for(const [name,dev] of views){
   await pg.fill('#drug_q','telmi');await pg.press('#drug_q','Enter');
   await pg.fill('#drug_q','bicarb');await pg.press('#drug_q','Enter');
   ok(await pg.$$eval('#rxt tr',r=>r.length)===2,'two medicines added');
+  ok(await pg.$$eval('#rxt select',a=>a.every(e=>e.getBoundingClientRect().width>=90)),'route, dose, timing and duration boxes wide enough to read');
   ok(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scrolling');
   if(dev.hasTouch)ok(await pg.$eval('#v_bp',e=>getComputedStyle(e).fontSize)==='16px','16px fields on touch (no iOS zoom)');
   // PDF
@@ -143,6 +144,7 @@ for(const [name,dev] of views){
     await click('.actions [data-a=preview]');
     const rpaper=await pg.textContent('#paperbox');
     ok(rpaper.includes('Ref. by: Dr. A. Shah, Physician')&&rpaper.includes('Referred to')&&rpaper.includes('Dr. R. Mehta (Cardiologist) – Echo and opinion'),'referrals printed');
+    await pg.uncheck('[data-pp=preprinted]');
     ok(/padding:\s*12mm 15mm 12mm/.test(await pg.getAttribute('#paperbox .paper','style')),'default margins on the page');
     await pg.selectOption('[data-pp=mSide]','25');await pg.selectOption('[data-pp=mTop]','40');await pg.uncheck('[data-pp=lh]');
     ok(/padding:\s*40mm 25mm 12mm/.test(await pg.getAttribute('#paperbox .paper','style'))&&!(await pg.isVisible('#paperbox .lh')),'margins changed, clinic header off');

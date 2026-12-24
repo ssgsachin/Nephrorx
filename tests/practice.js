@@ -11,7 +11,12 @@ const iso=d=>new Date(d-new Date().getTimezoneOffset()*6e4).toISOString().slice(
   const sig=path.join(nm,'.sig-test.png');const sp=await ctx.newPage();await sp.setContent('<canvas id=c width=400 height=160></canvas><script>const x=c.getContext("2d");x.fillStyle="#fdfdfb";x.fillRect(0,0,400,160);x.strokeStyle="#1a237e";x.lineWidth=4;x.beginPath();x.moveTo(40,110);x.bezierCurveTo(90,20,140,150,200,70);x.bezierCurveTo(240,30,300,140,360,60);x.stroke()</script>');
   await (await sp.$('#c')).screenshot({path:sig});await sp.close();
   // settings: fees, signature, logo
-  await pg.click('.top [data-a=settings] >> nth=-1');await pg.fill('#s_feeNew','500');await pg.fill('#s_feeFollow','300');
+  await pg.click('.top [data-a=settings] >> nth=-1');
+  await pg.click('[data-a=sigPad]');const bx=await (await pg.$('#sigc')).boundingBox();await pg.mouse.move(bx.x+40,bx.y+bx.height/2);await pg.mouse.down();
+  for(let i=1;i<=20;i++)await pg.mouse.move(bx.x+40+i*(bx.width-80)/20,bx.y+bx.height/2+Math.sin(i/2)*bx.height/4);await pg.mouse.up();
+  await pg.click('[data-a=sigSave]');await pg.waitForSelector('#sigprev img');ok((await pg.textContent('#img_st')).includes('Signature saved'),'signature drawn on screen');
+  await pg.uncheck('#s_preprinted');
+  await pg.fill('#s_feeNew','500');await pg.fill('#s_feeFollow','300');
   await pg.setInputFiles('#sig_in',sig);await pg.waitForSelector('#sigprev img');
   await pg.setInputFiles('#logo_in',path.join(root,'icon-180.png'));await pg.waitForSelector('#logoprev img');
   await pg.click('#modal [data-a=saveSettings]');
@@ -39,6 +44,34 @@ const iso=d=>new Date(d-new Date().getTimezoneOffset()*6e4).toISOString().slice(
   await pg.keyboard.press('Tab');ok(await act()==='hd.unit','Tab: dropdown to dialysis unit');
   await pg.keyboard.press('Enter');ok(await act()==='hd.access','Return: unit to access dropdown');
   await pg.click('.actions [data-a=preview]');ok((await pg.textContent('#paperbox')).includes('Haemodialysis 3×/week')&&(await pg.textContent('#paperbox')).includes('dry weight 58 kg'),'dialysis details printed');await pg.click('#modal [data-a=close]');
+  // route of administration
+  await pg.fill('#drug_q','erythro');await pg.press('#drug_q','Enter');
+  const ri=await pg.$$eval('#rxt tr',r=>r.length)-1;
+  ok(await pg.inputValue(`[data-rx="${ri}"][data-rf="route"]`)==='SC','injection route taken from the name (s.c.)');
+  await pg.fill('#drug_q','telmi');await pg.press('#drug_q','Enter');
+  ok(await pg.inputValue(`[data-rx="${ri+1}"][data-rf="route"]`)==='Oral','tablet route: oral');
+  await pg.selectOption(`[data-rx="${ri+1}"][data-rf="route"]`,'SL');
+  // vaccinations
+  await pg.click('summary.h2s >> text=Vaccinations');
+  await pg.fill('#vc_v','Hepatitis B');await pg.fill('#vc_dose','Dose 1');await pg.fill('#vc_date','2026-01-12');await pg.click('[data-a=vacAdd]');
+  await pg.fill('#vc_v','Influenza');await pg.fill('#vc_dose','Annual dose');await pg.fill('#vc_date','2026-10-05');await pg.click('[data-a=vacAdd]');
+  ok(await pg.isVisible('#vaccbox >> text=Annual dose'),'vaccinations listed');
+  // tests before next visit
+  await pg.fill('#v_tests','S. creatinine, potassium');ok(await pg.$eval('#v_tests',e=>+getComputedStyle(e).fontWeight>=700),'tests box bold on screen');
+  await pg.click('.actions [data-a=preview]');let pv=await pg.textContent('#paperbox');
+  ok(/Route/.test(pv)&&pv.includes('SC')&&pv.includes('SL'),'route column printed');
+  ok(pv.includes('Vaccinations: Hepatitis B: Dose 1 12/01/2026; Influenza: Annual dose 05/10/2026'),'vaccinations printed');
+  ok(await pg.$eval('#paperbox .testp',e=>+getComputedStyle(e).fontWeight>=700),'tests before next visit bold on the print');
+  await pg.uncheck('[data-pp=vacc]');ok(!(await pg.textContent('#paperbox')).includes('Vaccinations:'),'vaccinations can be left off');
+  await pg.selectOption('#rx_lang','hi');ok((await pg.textContent('#paperbox')).includes('जीभ के नीचे'),'route translated for the patient');await pg.selectOption('#rx_lang','en');
+  await pg.check('[data-pp=preprinted]');await pg.click('#modal [data-a=close]');await pg.click('.actions [data-a=preview]');
+  ok(!(await pg.isChecked('[data-pp=vacc]')),'vaccination print choice remembered');await pg.check('[data-pp=vacc]');
+  // pre-printed clinic paper
+  ok(!(await pg.isVisible('#paperbox .lh'))&&/padding:\s*45mm/.test(await pg.getAttribute('#paperbox .paper','style')),'clinic paper: top 45 mm blank, no printed header');
+  ok(await pg.isVisible('#paperbox .sigimg'),'signature printed on clinic paper');
+  await pg.selectOption('#pv_mode','pdf');ok(await pg.isVisible('#paperbox .lh'),'WhatsApp PDF keeps the clinic header');
+  await pg.click('#modal [data-a=close]');await pg.click('[data-a=receipt]');
+  ok(!(await pg.isVisible('#rcbox .lh'))&&/padding:\s*45mm/.test(await pg.getAttribute('#rcbox .paper','style')),'receipt also leaves the top blank');await pg.click('#modal [data-a=close]');
   // vitals graphs
   await pg.click('[data-a=labView][data-v=graphs]');ok(await pg.isVisible('.chart >> text=Blood pressure')&&await pg.isVisible('.chart >> text=Weight'),'BP and weight graphs');
   ok((await pg.textContent('.charts')).includes('dry weight 58'),'dry weight line on the weight graph');await pg.click('[data-a=labView][data-v=table]');

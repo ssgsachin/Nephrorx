@@ -1,6 +1,6 @@
 /* NephroRx offline support: keeps the app and its printing tools on the device.
    The app page is fetched fresh when online (so updates arrive) and served from here when offline. */
-const V='nephrorx-2004613634';
+const V='nephrorx-2885338682';
 const SHELL=['./','index.html','manifest.webmanifest','icon-180.png','icon-512.png','vendor/html2canvas.min.js','vendor/jspdf.umd.min.js','vendor/qrcode.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('nephrorx-')&&k!==V&&k!=='nephrorx-fonts').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
