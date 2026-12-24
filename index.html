@@ -428,6 +428,7 @@ const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})()
 /* On the clinic's own web address the printing tools come from the app's own folder (stored for offline use);
    inside the Claude app they come from the public CDN. */
 const OWN=!framed&&/^https?:$/.test(location.protocol);
+const APP_VERSION='24-12-2026.6065'.startsWith('__')?'development':'24-12-2026.6065';
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -744,10 +745,17 @@ function rxLabBlock(p,dates,tests,pr){if(pr.labCompact&&tests.length>3){const h=
 /* ---------- custom doses / translations of your own text ---------- */
 const CUSTOM_V='__custom';
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* The browser's own print window is ignored by iPads (especially in home-screen apps) and by the Claude app,
+   so every touch device, home-screen app and framed view prints through the PDF and the share menu. */
+const standalone=navigator.standalone===true||(!!window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+const touchy=(navigator.maxTouchPoints||0)>0||('ontouchend' in document);
+const usePdfPrint=()=>framed||isIOS||standalone||touchy;
 function doPrint(kind){if(cur.draft)touchVisit();
-  if(!framed&&!isIOS){const M=printOpts();let st=$('#pagestyle');if(!st){st=document.createElement('style');st.id='pagestyle';document.head.appendChild(st)}
+  if(!usePdfPrint()){const M=printOpts();let st=$('#pagestyle');if(!st){st=document.createElement('style');st.id='pagestyle';document.head.appendChild(st)}
     st.textContent=`@media print{@page{size:A4;margin:${+M.mTop}mm ${+M.mSide}mm ${+M.mBottom}mm}#printArea .paper{padding:0!important}}`;
-    $('#printArea').innerHTML=kind==='lab'?labHTML():kind==='receipt'?receiptHTML():rxHTML();window.print()}
+    $('#printArea').innerHTML=kind==='lab'?labHTML():kind==='receipt'?receiptHTML():rxHTML();
+    let opened=false;const on=()=>{opened=true};addEventListener('beforeprint',on,{once:true});window.print();
+    setTimeout(()=>{removeEventListener('beforeprint',on);if(!opened)pdfFlow(kind,'print')},1500)}
   else pdfFlow(kind,'print')}
 function normFreq(s){s=String(s||'').trim();if(/^[\d½¼¾\/\s.-]+$/.test(s))s=s.replace(/\s+/g,'').replace(/1\/2/g,'½').replace(/1\/4/g,'¼').replace(/3\/4/g,'¾');return s}
 function cacheOf(t,lang){return lang==='en'||!t?'':((db.settings.trans||{})[lang]||{})[t]||''}
@@ -958,7 +966,7 @@ function patientForm(p,note){
 }
 function settingsForm(){
   const s=db.settings;const F=(k,l)=>`<label class="f">${l}<input class="inp" id="s_${k}" value="${esc(s[k])}"></label>`;
-  openModal(`<h3>Clinic settings</h3><p class="hint">These print on the letterhead of every prescription.</p>
+  openModal(`<h3>Clinic settings</h3><p class="hint">These print on the letterhead of every prescription. App version ${esc(APP_VERSION)}.</p>
    ${F('dr','Doctor name')}${F('quals','Qualifications')}${F('reg','Registration number (as printed)')}${F('clinic','Clinic name')}${F('address','Clinic address')}${F('phone','Clinic phone')}${F('timings','Clinic timings')}
    <label class="f">Footer note<textarea class="inp" id="s_footer">${esc(s.footer)}</textarea></label>
    <h3 style="font-size:16px;margin-top:6px">Signature &amp; logo</h3>
@@ -1070,7 +1078,7 @@ async function pdfFlow(kind,purpose){const lab=kind==='lab',rc=kind==='receipt',
     $('#pdf_st').textContent=`Ready: ${lastPdf.name} (${kb} KB).`;
     if(canShare||dl)$('#pdf_act').innerHTML=pr?`<button class="btn pri" data-a="pdfShare">Print</button><span class="hint">In the menu that opens, tap <b>Print</b>, choose your printer, then Print. (Saved PDFs can also be printed from the Files app.)</span>`
       :`<button class="btn pri" data-a="pdfShare">Share or save the PDF</button><span class="hint">In the share sheet, choose WhatsApp and then the patient.</span>`;
-    else if(!framed){const u=URL.createObjectURL(blob);$('#pdf_act').innerHTML=pr?`<a class="btn pri" href="${u}" target="_blank" rel="noopener">Open the PDF to print</a><span class="hint">Then use the share or print button of the PDF viewer.</span>`:`<a class="btn pri" href="${u}" download="${esc(lastPdf.name)}">Download the PDF</a><span class="hint">Then attach it in the patient’s WhatsApp chat.</span>`}
+    else if(!framed){const u=URL.createObjectURL(blob);$('#pdf_act').innerHTML=pr?((isIOS||standalone||touchy)?`<a class="btn pri" href="${u}" download="${esc(lastPdf.name)}">Save the PDF to print</a><span class="hint">Then open it in the Files app, tap Share, then Print.</span>`:`<a class="btn pri" href="${u}" target="_blank" rel="noopener">Open the PDF to print</a><span class="hint">Then use the print button of the PDF viewer.</span>`):`<a class="btn pri" href="${u}" download="${esc(lastPdf.name)}">Download the PDF</a><span class="hint">Then attach it in the patient’s WhatsApp chat.</span>`}
     else $('#pdf_act').innerHTML='<span class="hint">Saving files is not available in this view. Open the app in Safari or the Claude app.</span>';
   }catch(e){if($('#pdf_st'))$('#pdf_st').textContent=OWN?'The PDF could not be made. Close and reopen the app once while connected to the internet, then try again.':'The PDF could not be made. Check the internet connection and try again.'}
 }
@@ -1333,6 +1341,7 @@ function homeHTML(withBack){const t=today(),s=db.settings;const L=latestVisits()
    <section class="card"><h2>Collection</h2><p>Today: <b>${money(tot)}</b>${Object.keys(by).length?' · '+Object.entries(by).map(([m,a])=>`${esc(m)} ${money(a)}`).join(' · '):''}${unpaid?` · ${unpaid} visit${unpaid>1?'s':''} not marked paid`:''}</p><p>This month: <b>${money(month)}</b></p></section>
    ${real?'':`<section class="card"><h2>Getting started</h2><ol class="hint" style="margin:0;padding-left:20px"><li>Open Clinic settings and enter your details, fees, signature and logo.</li><li>Register a patient with “New patient”.</li><li>Enter reports, medicines and advice, then preview and print or send on WhatsApp.</li></ol>
      <div class="row" style="margin-top:8px"><button class="btn" data-a="openP" data-id="${db.patients[0]?db.patients[0].id:''}">Open the sample patient</button></div></section>`}
+   <p class="hint">App version ${esc(APP_VERSION)}</p>
   </div>`}
 function showToday(){cur.pid=null;renderList();$('#layout').classList.add('has-p');$('#main').innerHTML=homeHTML(true)}
 /* ---------- fees, receipts ---------- */

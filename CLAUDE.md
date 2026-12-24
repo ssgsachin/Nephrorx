@@ -10,7 +10,8 @@ result in plain language without code jargon, and ask only when a decision is ge
 - `manifest.webmanifest`, `icon-*.png` — home-screen app files.
 - `tests/` — `smoke.js` (main workflow on laptop, iPad portrait/landscape, phone), `records.js` (storage move, backups,
   restore, delete, visit lock), `clinical.js` (ranges, eGFR, allergies, DOB, duplicates, KDIGO), `practice.js` (Today,
-  fees/receipts, signature/logo, vitals graphs, dialysis/transplant, PIN), `offline.js` (opens and prints with no network).
+  fees/receipts, signature/logo, vitals graphs, dialysis/transplant, PIN), `printing.js` (iPad home-screen app incl.
+  desktop-mode user agent, computers with and without a working print window), `offline.js` (opens and prints with no network).
 - `sw-template.js` → `sw.js` (offline support, built by build.sh) and `vendor/` (local copies of html2canvas, jsPDF,
   qrcode-generator used on the clinic's own web address; the Claude preview loads the same versions from the CDN).
 - `BACKOFFICE.md` — the owner's routine (backups, consent, security).

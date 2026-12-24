@@ -14,3 +14,6 @@ echo '</body></html>'
 } > index.html
 BUILD=$(cat app.html sw-template.js | cksum | cut -d' ' -f1)
 sed "s/__BUILD__/$BUILD/" sw-template.js > sw.js
+# version shown in the app (Today screen and Clinic settings): date + short build code
+VER="$(date +%d-%m-%Y).$(echo $BUILD | cut -c1-4)"
+sed -i "s/__APPVER__/$VER/g" index.html

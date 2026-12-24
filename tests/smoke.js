@@ -105,7 +105,7 @@ for(const [name,dev] of views){
     ok(await pg.isVisible('#paperbox .lt2'),'compact two-column lab table');
     await pg.uncheck('[data-pp=labCompact]');
     // printing on a computer uses the browser's print
-    await pg.evaluate(()=>{window.__printed=0;window.print=()=>{window.__printed++}});
+    await pg.evaluate(()=>{window.__printed=0;window.print=()=>{window.dispatchEvent(new Event('beforeprint'));window.__printed++}});
     await click('#modal [data-a=print]');
     ok(await pg.evaluate(()=>window.__printed)===1,'print opens the print window');
     await pg.emulateMedia({media:'print'});
@@ -144,7 +144,7 @@ for(const [name,dev] of views){
     ok(/padding:\s*12mm 15mm 12mm/.test(await pg.getAttribute('#paperbox .paper','style')),'default margins on the page');
     await pg.selectOption('[data-pp=mSide]','25');await pg.selectOption('[data-pp=mTop]','40');await pg.uncheck('[data-pp=lh]');
     ok(/padding:\s*40mm 25mm 12mm/.test(await pg.getAttribute('#paperbox .paper','style'))&&!(await pg.isVisible('#paperbox .lh')),'margins changed, clinic header off');
-    await pg.evaluate(()=>{window.print=()=>{window.__printed=(window.__printed||0)+1}});
+    await pg.evaluate(()=>{window.print=()=>{window.dispatchEvent(new Event('beforeprint'));window.__printed=(window.__printed||0)+1}});
     await click('#modal [data-a=print]');
     ok((await pg.textContent('#pagestyle')).includes('margin:40mm 25mm 12mm'),'print uses the chosen margins');
     await click('#modal [data-a=pdf]');
