@@ -83,6 +83,8 @@ for(const [name,dev] of views){
     await click('.actions [data-a=preview]');
     let pap=await pg.textContent('#paperbox');
     ok(pap.includes('Telma 40')&&await pg.textContent('#paperbox .gen')==='Tab. Telmisartan 40 mg','brand printed with generic below');
+    const sz=await pg.$eval('#paperbox .brandn',e=>{const b=getComputedStyle(e),g=getComputedStyle(e.nextElementSibling);return [parseFloat(b.fontSize),+b.fontWeight,parseFloat(g.fontSize)]});
+    ok(sz[0]>=15&&sz[1]>=700&&sz[2]<=11,'brand name big and bold, generic small: '+sz.join('/'));
     ok(pap.includes('½-0-½')&&pap.includes('सकाळी ½')&&pap.includes('रात्री ½'),'half-tablet dose printed and translated');
     ok(pap.includes('दर 15 दिवसांनी एकदा'),'once in 15 days translated');
     ok(pap.includes('until potassium is normal')&&await pg.isVisible('#tr_box >> text=English only'),'custom duration printed, flagged for translation');

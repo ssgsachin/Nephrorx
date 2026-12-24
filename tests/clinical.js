@@ -28,5 +28,7 @@ const cls=(pg,date,k)=>pg.$eval(`[data-lab="${date}"][data-k=${k}]`,e=>e.parentE
   // KDIGO stage on the sample patient (eGFR 26, urine ACR 640)
   await pg.click('.pitem >> text=Ramesh Patil');ok(await pg.isVisible('.tag.kd >> text=KDIGO CKD G4 A3'),'KDIGO stage shown');
   await pg.click('[data-a=addStage]');ok(await pg.isVisible('#dchips .chip.on >> text=CKD G4 A3'),'stage added to diagnosis');
+  ok((await pg.textContent('#dxsel')).includes('CKD G4 A3')&&await pg.$eval('#dxsel',e=>parseFloat(getComputedStyle(e).fontSize)>=20),'chosen diagnoses shown large in their own section');
+  await pg.click('.actions [data-a=preview]');ok(await pg.$eval('#paperbox .dxp',e=>+getComputedStyle(e).fontWeight>=700),'diagnosis bold on the prescription');await pg.click('#modal [data-a=close]');
   ok(errs.length===0,'no script errors '+errs.join('; '));
   await b.close();console.log(failed?`${failed} check(s) failed`:'All checks passed');process.exit(failed?1:0)})();

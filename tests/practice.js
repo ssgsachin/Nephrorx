@@ -29,6 +29,15 @@ const iso=d=>new Date(d-new Date().getTimezoneOffset()*6e4).toISOString().slice(
   // dialysis profile
   await pg.click('summary.h2s');await pg.selectOption('[data-rp=type]','hd');await pg.selectOption('[data-rp="hd.perWeek"]','3');await pg.selectOption('[data-rp="hd.access"]','AV fistula');
   await pg.fill('[data-rp="hd.dryWt"]','58');await pg.press('[data-rp="hd.dryWt"]','Tab');
+  const act=()=>pg.evaluate(()=>document.activeElement&&(document.activeElement.id||document.activeElement.dataset.rp||''));
+  await pg.focus('#v_pulse');await pg.keyboard.press('Tab');ok(await act()==='v_bp','Tab: pulse to BP');
+  await pg.keyboard.press('Tab');ok(await act()==='v_wt','Tab: BP to weight');
+  await pg.keyboard.press('Enter');ok(await act()==='v_ht','Return: weight to height');
+  await pg.keyboard.press('Shift+Tab');ok(await act()==='v_wt','Shift+Tab goes back');
+  await pg.focus('#v_rbs');await pg.keyboard.press('Tab');ok(await act()==='v_cc','Tab: last vital to chief complaints');
+  await pg.focus('[data-rp="hd.since"]');await pg.keyboard.press('Tab');ok(await act()==='hd.perWeek','Tab: dialysis date to sessions dropdown');
+  await pg.keyboard.press('Tab');ok(await act()==='hd.unit','Tab: dropdown to dialysis unit');
+  await pg.keyboard.press('Enter');ok(await act()==='hd.access','Return: unit to access dropdown');
   await pg.click('.actions [data-a=preview]');ok((await pg.textContent('#paperbox')).includes('Haemodialysis 3×/week')&&(await pg.textContent('#paperbox')).includes('dry weight 58 kg'),'dialysis details printed');await pg.click('#modal [data-a=close]');
   // vitals graphs
   await pg.click('[data-a=labView][data-v=graphs]');ok(await pg.isVisible('.chart >> text=Blood pressure')&&await pg.isVisible('.chart >> text=Weight'),'BP and weight graphs');

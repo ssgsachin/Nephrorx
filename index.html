@@ -100,14 +100,16 @@ td.new input{background:var(--accent-soft)}
 .rx input,.rx select{border:1px solid transparent;background:transparent;border-radius:4px;padding:5px 6px;width:100%}
 .rx input:hover,.rx select:hover{border-color:var(--line)}
 .rx input:focus,.rx select:focus{border-color:var(--accent);outline:none}
-.rx .drugcell{min-width:270px}.rx .brand{font-weight:700}.rx .brand::placeholder{font-weight:400;color:var(--muted);opacity:.75}.rx .gen{font-size:13px;color:var(--muted);padding-top:0}
+.rx .drugcell{min-width:270px}.rx .brand{font-weight:800;font-size:16px}.rx .brand::placeholder{font-weight:400;color:var(--muted);opacity:.75}.rx .gen{font-size:13px;color:var(--muted);padding-top:0}
 .charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:12px}
 .chart{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;background:var(--panel);position:relative;min-width:0}
 .chd{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13px;margin-bottom:4px}.chd .last{margin-left:auto;font-family:var(--f-data);font-weight:600;font-variant-numeric:tabular-nums}
 .tip{position:absolute;background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:4px;pointer-events:none;white-space:nowrap;transform:translate(-50%,-130%);z-index:2}
 .pp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}.pp summary{cursor:pointer;font-weight:600}
 .ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 14px;margin-top:8px}
-.paper .gen{font-size:11px;color:#333;font-weight:400}
+.paper .dxp{font-size:14px;font-weight:700}
+.paper .brandn{font-size:15px;font-weight:800;letter-spacing:.01em}
+.paper .gen{font-size:10.5px;color:#444;font-weight:400;margin-top:1px}
 .mini{border-collapse:collapse;width:100%;font-size:13px}.mini th,.mini td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
 .reft{padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-top:4px;background:var(--soft)}
 .paper .lt2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.paper .lt2 table{font-size:11px}
@@ -162,6 +164,9 @@ code.lk{display:block;padding:8px;background:var(--soft);border-radius:6px;font-
 .btn.danger{border-color:var(--hi);color:var(--hi)}
 .btn.danger.pri{background:var(--hi);color:#fff}
 .lockbar{margin-top:8px}
+.dxcard{border-color:var(--accent)}.dxcard>h2{color:var(--accent);font-size:18px}
+.dxsel{font-family:var(--f-head);font-size:20px;font-weight:700;line-height:1.3;margin-bottom:12px;color:var(--ink)}
+.dxcard .chip{font-size:15px;padding:7px 14px;font-weight:500;border-color:var(--muted);color:var(--ink)}.dxcard .chip.on{font-weight:700;color:var(--accent-ink)}
 .home{max-width:1000px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.stat b{font-family:var(--f-head);font-size:26px;font-variant-numeric:tabular-nums}.stat span{color:var(--muted);font-size:13px}
 .trow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}.trow .hint{margin-left:auto}
@@ -428,7 +433,7 @@ const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})()
 /* On the clinic's own web address the printing tools come from the app's own folder (stored for offline use);
    inside the Claude app they come from the public CDN. */
 const OWN=!framed&&/^https?:$/.test(location.protocol);
-const APP_VERSION='24-12-2026.6065'.startsWith('__')?'development':'24-12-2026.6065';
+const APP_VERSION='24-12-2026.2004'.startsWith('__')?'development':'24-12-2026.2004';
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -536,26 +541,29 @@ function renderSheet(){
     ${isLocked(v)?`<div class="warn row lockbar"><span style="flex:1;min-width:220px">This visit from <b>${dmy(v.date)}</b> is locked, so the record stays as it was. To correct it, tap Amend; the prescription will show “Amended on ${dmy(today())}”.</span><button class="btn sm" data-a="amend">Amend this visit</button></div>`
       :(v.amended||[]).length?`<p class="hint" style="margin:8px 0 0">Amended on ${v.amended.map(d=>dmy(d)).join(', ')}.</p>`:''}
   </section>
-  <section class="card"><details${p.renal&&p.renal.type&&p.renal.type!=='none'?' open':''}><summary class="h2s">Dialysis &amp; transplant</summary><div id="renalbox" style="margin-top:10px">${renalHTML(p)}</div></details></section>
+  <section class="card"><details${p.renal&&p.renal.type&&p.renal.type!=='none'?' open':''}><summary class="h2s">Dialysis &amp; transplant</summary><div id="renalbox" class="tabgroup" style="margin-top:10px">${renalHTML(p)}</div></details></section>
   <section class="card vsec"><h2>Visit &amp; vitals</h2>
-    <div class="vit">
+    <div class="vit tabgroup" data-next="v_cc">
       <label class="f">Visit date<input class="inp" type="date" id="v_date" data-f="date" value="${esc(v.date)}"></label>
-      <label class="f">BP (mmHg)<input class="inp" id="v_bp" data-f="vitals.bp" placeholder="130/80" value="${esc(v.vitals.bp)}"></label>
-      <label class="f">Pulse (/min)<input class="inp" id="v_pulse" inputmode="numeric" data-f="vitals.pulse" value="${esc(v.vitals.pulse)}"></label>
-      <label class="f">Weight (kg)<input class="inp" id="v_wt" inputmode="decimal" data-f="vitals.wt" value="${esc(v.vitals.wt)}"></label>
-      <label class="f">Height (cm)<input class="inp" id="v_ht" inputmode="decimal" data-f="vitals.ht" value="${esc(v.vitals.ht)}"></label>
-      <label class="f">SpO₂ (%)<input class="inp" id="v_spo2" inputmode="numeric" data-f="vitals.spo2" value="${esc(v.vitals.spo2)}"></label>
-      <label class="f">RBS (mg/dL)<input class="inp" id="v_rbs" inputmode="numeric" data-f="vitals.rbs" value="${esc(v.vitals.rbs)}"></label>
+      <label class="f">Pulse (/min)<input class="inp" enterkeyhint="next" id="v_pulse" inputmode="numeric" data-f="vitals.pulse" value="${esc(v.vitals.pulse)}"></label>
+      <label class="f">BP (mmHg)<input class="inp" enterkeyhint="next" id="v_bp" data-f="vitals.bp" placeholder="130/80" value="${esc(v.vitals.bp)}"></label>
+      <label class="f">Weight (kg)<input class="inp" enterkeyhint="next" id="v_wt" inputmode="decimal" data-f="vitals.wt" value="${esc(v.vitals.wt)}"></label>
+      <label class="f">Height (cm)<input class="inp" enterkeyhint="next" id="v_ht" inputmode="decimal" data-f="vitals.ht" value="${esc(v.vitals.ht)}"></label>
+      <label class="f">SpO₂ (%)<input class="inp" enterkeyhint="next" id="v_spo2" inputmode="numeric" data-f="vitals.spo2" value="${esc(v.vitals.spo2)}"></label>
+      <label class="f">RBS (mg/dL)<input class="inp" enterkeyhint="next" id="v_rbs" inputmode="numeric" data-f="vitals.rbs" value="${esc(v.vitals.rbs)}"></label>
       <label class="f">BMI<input class="inp" id="v_bmi" readonly tabindex="-1" value="${bmi(v)}"></label>
     </div>
   </section>
-  <section class="card vsec"><h2>Complaints &amp; diagnosis</h2>
+  <section class="card vsec"><h2>Chief complaints &amp; notes</h2>
     <div class="grid2">
       <div><label class="f">Chief complaints<textarea class="inp" id="v_cc" data-f="complaints" data-smart="cc" placeholder="Start typing: suggestions appear below">${esc(v.complaints)}</textarea></label><div class="sugg" id="sg_cc"></div></div>
       <div><label class="f">Clinical notes (not printed)<textarea class="inp" id="v_notes" data-f="notes" data-smart="notes">${esc(v.notes)}</textarea></label><div class="sugg" id="sg_notes"></div></div>
     </div>
-    <div style="margin-top:10px" class="chips" id="dchips"></div>
-    <div class="row" style="margin-top:8px"><input class="inp" id="dx_add" placeholder="Type another diagnosis and press Enter" style="max-width:380px"></div>
+  </section>
+  <section class="card vsec dxcard"><h2>Diagnosis</h2>
+    <div class="dxsel" id="dxsel"></div>
+    <div class="chips" id="dchips"></div>
+    <div class="row" style="margin-top:10px"><input class="inp" id="dx_add" placeholder="Type another diagnosis and press Enter" style="max-width:420px"></div>
   </section>
   <section class="card"><h2>Investigations <span class="hint" style="text-transform:none;letter-spacing:0">each column is one report date · Enter moves down</span>
     <span class="sp"><span class="seg" role="group" aria-label="View"><button class="${labView==='table'?'on':''}" data-a="labView" data-v="table">Table</button><button class="${labView==='graphs'?'on':''}" data-a="labView" data-v="graphs">Graphs</button></span>
@@ -609,7 +617,7 @@ function renderSheet(){
     const n=await addFiles(fs,$('#ph_kind').value,today(),'');setStatus(n?`Saved ${n} photo${n>1?'s':''}`:'Only photos can be added here')});
 }
 function bmi(v){const w=parseFloat(v.vitals.wt),h=parseFloat(v.vitals.ht)/100;return w&&h?(w/(h*h)).toFixed(1):''}
-function renderDx(){const v=curVisit();const base=DIAG.concat(topLearned('dx',DIAG,10));const all=base.concat(v.diagnosis.filter(d=>!base.includes(d)));
+function renderDx(){const v=curVisit();const ds=$('#dxsel');if(ds)ds.innerHTML=v.diagnosis.length?v.diagnosis.map(esc).join(' · '):'<span class="hint" style="font-size:14px;font-weight:400">No diagnosis chosen yet. Tap below or type one.</span>';const base=DIAG.concat(topLearned('dx',DIAG,10));const all=base.concat(v.diagnosis.filter(d=>!base.includes(d)));
   $('#dchips').innerHTML=all.map(d=>`<button class="chip${v.diagnosis.includes(d)?' on':''}" data-a="dx" data-v="${esc(d)}">${esc(d)}</button>`).join('')}
 function renderAdvice(){const v=curVisit();const base=ADVICE.concat(topLearned('adv',ADVICE,10));const all=base.concat(v.advice.filter(d=>!base.includes(d)));
   $('#achips').innerHTML=all.map(d=>`<button class="chip${v.advice.includes(d)?' on':''}" data-a="adv" data-v="${esc(d)}">${esc(d)}</button>`).join('')}
@@ -806,12 +814,12 @@ function rxHTML(langOverride){
    ${pr.vitals&&vit.length?`<div class="pt">${vit.map(x=>`<span><b>${x[0]}:</b> ${esc(x[1])} ${x[2]}</span>`).join('')}</div>`:''}
    ${pr.cc&&v.complaints.trim()?`<h4>Complaints</h4><div>${esc(tidy(v.complaints)).replace(/\n/g,'<br>')}</div>`:''}
    ${pr.hx&&(p.history||'').trim()?`<h4>Past history</h4><div>${esc(tidy(p.history)).replace(/\n/g,'<br>')}</div>`:''}
-   ${pr.dx&&v.diagnosis.length?`<h4>${H('hdx')}</h4><div>${v.diagnosis.map(esc).join(' · ')}</div>`:''}
+   ${pr.dx&&v.diagnosis.length?`<h4>${H('hdx')}</h4><div class="dxp">${v.diagnosis.map(esc).join(' · ')}</div>`:''}
    ${pr.labs&&tests.length?`<h4>Investigations</h4>${rxLabBlock(p,dates,tests,pr)}
      <div class="legend">eGFR by CKD-EPI 2021 (creatinine). ↑ above, ↓ below the usual range.</div>`:''}
    ${pr.graphs&&paperCharts(p,4)?`<h4>Trends</h4>${paperCharts(p,4)}`:''}
    ${pr.rx&&v.rx.length?`<div class="rxsym">℞ <span style="font-family:inherit;font-size:13px;font-weight:600">${H('hrx')}</span></div><table><thead><tr><th style="width:24px">#</th><th>Medicine</th><th>Dose${loc?`<div class="loc">${esc(L.hhow)}</div>`:''}</th><th>When</th><th>Duration${loc?`<div class="loc">${esc(L.hdur)}</div>`:''}</th></tr></thead><tbody>
-     ${v.rx.map((r,i)=>`<tr><td>${i+1}</td><td>${r.brand?`<b>${esc(r.brand)}</b><div class="gen">${esc(r.drug)}</div>`:`<b>${esc(r.drug)}</b>`}${r.note?`<div>${esc(r.note)}</div>${lo(cacheOf(r.note,lang))}`:''}</td><td>${esc(r.freq)}${sub(freqLocal(r.freq,'en'))}${lo(freqLocal(r.freq,lang)||cacheOf(r.freq,lang))}</td><td>${esc(r.timing==='—'?'':r.timing)}${lo(timingLocal(r.timing,lang)||cacheOf(r.timing,lang))}</td><td>${esc(r.dur)}${lo(durLocal(r.dur,lang)||cacheOf(r.dur,lang))}</td></tr>`).join('')}</tbody></table>
+     ${v.rx.map((r,i)=>`<tr><td>${i+1}</td><td>${r.brand?`<div class="brandn">${esc(r.brand)}</div><div class="gen">${esc(r.drug)}</div>`:`<b>${esc(r.drug)}</b>`}${r.note?`<div>${esc(r.note)}</div>${lo(cacheOf(r.note,lang))}`:''}</td><td>${esc(r.freq)}${sub(freqLocal(r.freq,'en'))}${lo(freqLocal(r.freq,lang)||cacheOf(r.freq,lang))}</td><td>${esc(r.timing==='—'?'':r.timing)}${lo(timingLocal(r.timing,lang)||cacheOf(r.timing,lang))}</td><td>${esc(r.dur)}${lo(durLocal(r.dur,lang)||cacheOf(r.dur,lang))}</td></tr>`).join('')}</tbody></table>
      ${usesFreq?`<div class="legend">1-0-1 = ${TR.en.m} – ${TR.en.a} – ${TR.en.n}${loc?` <span class="loc">(${esc(L.m)} – ${esc(L.a)} – ${esc(L.n)})</span>`:''}</div>`:''}`:''}
    ${pr.adv&&v.advice.length?`<h4>${H('hadv')}</h4><ul>${v.advice.map(a=>`<li>${esc(a)}${lo(adviceLocal(a,lang))}</li>`).join('')}</ul>`:''}
    ${pr.tests&&v.testsAdvised.trim()?`<h4>${H('htest')}</h4><div>${esc(tidy(v.testsAdvised))}</div>`:''}
@@ -1411,7 +1419,7 @@ function renalHTML(p){const r=p.renal||{type:'none'};const x=r[r.type]||{};
    ${RENAL_F[r.type]?`<div class="vit" style="margin-top:10px">${RENAL_F[r.type].map(([k,l,kind])=>{const val=esc(x[k]||'');
      if(kind==='date')return `<label class="f">${l}<input class="inp" type="date" data-rp="${r.type}.${k}" value="${val}"></label>`;
      if(kind.startsWith('sel:'))return `<label class="f">${l}<select class="inp" data-rp="${r.type}.${k}"><option value="">Choose…</option>${kind.slice(4).split(',').map(o=>`<option${x[k]===o?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
-     return `<label class="f">${l}<input class="inp"${kind==='num'?' inputmode="decimal"':''} data-rp="${r.type}.${k}" value="${val}" placeholder="${esc(kind.startsWith('text:')?kind.slice(5):'')}"></label>`}).join('')}</div>`:''}`}
+     return `<label class="f">${l}<input class="inp" enterkeyhint="next"${kind==='num'?' inputmode="decimal"':''} data-rp="${r.type}.${k}" value="${val}" placeholder="${esc(kind.startsWith('text:')?kind.slice(5):'')}"></label>`}).join('')}</div>`:''}`}
 /* ---------- PIN lock (a privacy screen; the iPad passcode protects the stored data) ---------- */
 async function pinHash(pin){const s=db.settings.pinSalt||'';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
   catch(e){let h=0;for(const c of s+':'+pin)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}}
@@ -1599,6 +1607,14 @@ document.addEventListener('change',e=>{const t=e.target;
     tp.rx.forEach(r=>{if(!have.has(r[0]))v.rx.push({brand:r[4]||'',drug:r[0],freq:r[1],timing:r[2],dur:r[3],note:''})});
     (tp.advice||[]).forEach(a=>{const s=typeof a==='number'?ADVICE[a]:a;if(s&&!v.advice.includes(s))v.advice.push(s)});(tp.dx||[]).forEach(d=>{if(!v.diagnosis.includes(d))v.diagnosis.push(d)});touchVisit();t.value='';renderRx();renderAdvice();renderDx();setStatus('Template applied: '+tp.name)}
 });
+/* Tab and Return move through the vitals and dialysis/transplant fields in order, dropdowns and dates included
+   (iPads otherwise skip those on Tab, and the on-screen Return key does nothing). */
+document.addEventListener('keydown',e=>{const t=e.target;const grp=t.closest&&t.closest('.tabgroup');if(!grp||e.altKey||e.ctrlKey||e.metaKey)return;
+  const isTab=e.key==='Tab',isRet=e.key==='Enter'&&t.tagName==='INPUT';if(!isTab&&!isRet)return;
+  const f=[...grp.querySelectorAll('input,select,textarea')].filter(x=>!x.disabled&&!x.readOnly&&x.type!=='hidden'&&x.offsetParent!==null);
+  const i=f.indexOf(t);if(i<0)return;const back=isTab&&e.shiftKey;const n=back?f[i-1]:f[i+1];
+  if(!n&&back)return;e.preventDefault();const target=n||(grp.dataset.next&&document.getElementById(grp.dataset.next));
+  if(target){target.focus();if(target.select&&target.tagName==='INPUT'&&target.type!=='date')try{target.select()}catch(err){}}else t.blur()},true);
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')return;
   if(t.id==='drug_q'){e.preventDefault();const first=$('#sugg button');if(first)first.click();return}
   if(t.id==='dx_add'||t.id==='adv_add'){e.preventDefault();const val=t.value.trim();if(!val)return;const v=curVisit();const arr=t.id==='dx_add'?v.diagnosis:v.advice;if(!arr.includes(val))arr.push(val);learn(t.id==='dx_add'?'dx':'adv',val);t.value='';touchVisit();t.id==='dx_add'?renderDx():renderAdvice();return}
