@@ -2,15 +2,20 @@
 
 ## Daily (2 minutes)
 - iPad: passcode on, auto-lock 2 minutes, nobody else uses the clinic iPad with your login.
+- NephroRx PIN on (Clinic settings → App lock); it locks after a few idle minutes.
+- Open the Today screen at the end of clinic: follow-ups to remind, unpaid visits, today's collection.
 - New patient: ask for consent and tick the box before saving. If you will use "Read with AI" on their reports,
   mention that report photos are read by an AI service.
 - Check every value the AI reads before tapping "Add to investigations".
 
-## Weekly (5 minutes, e.g. Saturday evening)
-- Clinic settings → Make a backup copy (includes scan photos, so it grows over time). Keep it in a private
-  Google Drive / iCloud folder.
-  Keep the last 8 weekly copies; delete older ones.
-- Open the newest backup once a month in "Restore" on a second device to confirm it works.
+## Weekly (2 minutes, e.g. Saturday evening) — the app reminds you after 7 days
+- Clinic settings → Back up records. Save the file to a private iCloud Drive or Google Drive folder ("NephroRx backups").
+  Keep the last 8 weekly files; delete older ones.
+
+## Monthly
+- Clinic settings → Back up photos (a larger file). Save it to the same folder, and copy it to a pen drive or
+  external disk kept at home (a second place, away from the clinic).
+- Once a month, test a restore on a second device (or in the Claude preview) to confirm the backup opens.
 
 ## Monthly
 - Remove staff access for anyone who has left (later, when staff logins exist).

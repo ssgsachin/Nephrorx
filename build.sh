@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds index.html (the stand-alone / home-screen app) from app.html
+# Builds index.html (the stand-alone / home-screen app) from app.html, and sw.js (offline support)
 cd "$(dirname "$0")"
 {
 echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'
@@ -12,3 +12,5 @@ echo '</head><body>'
 sed -n '/<\/style>/,$p' app.html | tail -n +2
 echo '</body></html>'
 } > index.html
+BUILD=$(cat app.html sw-template.js | cksum | cut -d' ' -f1)
+sed "s/__BUILD__/$BUILD/" sw-template.js > sw.js

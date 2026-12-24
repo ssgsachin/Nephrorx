@@ -8,7 +8,11 @@ result in plain language without code jargon, and ask only when a decision is ge
 - `app.html` — the whole app (HTML + CSS + JS, no build tools). Edit only this file.
 - `index.html` — generated from app.html by `./build.sh` (adds the home-screen/iPad app tags). Never edit by hand.
 - `manifest.webmanifest`, `icon-*.png` — home-screen app files.
-- `tests/smoke.js` — end-to-end test on laptop, iPad portrait/landscape and phone.
+- `tests/` — `smoke.js` (main workflow on laptop, iPad portrait/landscape, phone), `records.js` (storage move, backups,
+  restore, delete, visit lock), `clinical.js` (ranges, eGFR, allergies, DOB, duplicates, KDIGO), `practice.js` (Today,
+  fees/receipts, signature/logo, vitals graphs, dialysis/transplant, PIN), `offline.js` (opens and prints with no network).
+- `sw-template.js` → `sw.js` (offline support, built by build.sh) and `vendor/` (local copies of html2canvas, jsPDF,
+  qrcode-generator used on the clinic's own web address; the Claude preview loads the same versions from the CDN).
 - `BACKOFFICE.md` — the owner's routine (backups, consent, security).
 - `INTEGRATION.md` — how the owner's existing website/app connects (patient link `#patient?...`, CSV import/export). Keep it in sync with the code.
 
@@ -32,8 +36,11 @@ result in plain language without code jargon, and ask only when a decision is ge
   for review before it is saved; never write AI output to the record without that step.
 
 ## Rules that protect patient data
-- Data lives in the browser (`localStorage` key `nephrorx-v1`). Never rename the key or change the data shape
-  without migration code that upgrades old data in place; a mistake here loses every patient record.
+- Records live in IndexedDB database `nephrorx-data` (stores `patients`, `visits`, `meta` with key `settings`); photos in
+  `nephrorx-files`. `save()` marks the current patient/visit; anything else changed must be marked (`markP`, `markV`,
+  `dirty.dp/dv` for deletions, `markAll` for bulk). The old localStorage key `nephrorx-v1` is moved once (`openStore`)
+  and checked before it is removed. Never change the data shape without migration code; a mistake loses every record.
+- Visits created on an earlier day are locked (`isLocked`); edits need "Amend", which records the date.
 - Never add analytics, trackers, or any network call that sends patient data anywhere, unless the owner asks
   and the destination is the clinic's own backend. The owner asked for AI report reading: report photos/text go
   to Claude only when the doctor taps "Read with AI"; the prompt asks it not to return identifiers.

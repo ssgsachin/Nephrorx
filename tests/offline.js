@@ -1,0 +1,22 @@
+// Offline check: serve the app over http, let it store itself, cut the network, reopen and print.
+const {chromium,devices}=require('playwright');const http=require('http');const fs=require('fs');const path=require('path');
+const root=path.join(__dirname,'..');
+const types={'.html':'text/html','.js':'text/javascript','.webmanifest':'application/manifest+json','.png':'image/png'};
+const srv=http.createServer((q,r)=>{let f=decodeURIComponent(q.url.split('?')[0]);if(f.endsWith('/'))f+='index.html';const fp=path.join(root,f);
+  if(!fp.startsWith(root)||!fs.existsSync(fp)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':types[path.extname(fp)]||'application/octet-stream'});fs.createReadStream(fp).pipe(r)});
+let failed=0;const ok=(c,m)=>{if(!c){failed++;console.log('  FAIL',m)}};
+srv.listen(0,async()=>{const url=`http://localhost:${srv.address().port}/index.html`;
+  const b=await chromium.launch();const ctx=await b.newContext({...devices['iPad Pro 11 landscape'],acceptDownloads:true});
+  await ctx.route(/fonts\./,r=>r.abort());const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
+  console.log('offline');
+  await pg.goto(url);await pg.waitForSelector('.pitem');
+  await pg.evaluate(()=>navigator.serviceWorker.ready);await pg.reload();await pg.waitForSelector('.pitem');
+  await ctx.setOffline(true);
+  await pg.reload();ok(await pg.waitForSelector('.pitem',{timeout:8000}).catch(()=>null),'app opens with no internet');
+  await pg.tap('.pitem');await pg.tap('.actions [data-a=preview]');
+  ok(await pg.isVisible('#paperbox .paper'),'prescription preview offline');
+  await pg.tap('#modal [data-a=print]');
+  await pg.waitForFunction(()=>/Ready|could not/.test(document.querySelector('#pdf_st').textContent),null,{timeout:30000});
+  ok(/Ready/.test(await pg.textContent('#pdf_st')),'print (PDF) works with no internet: '+await pg.textContent('#pdf_st'));
+  ok(errs.length===0,'no script errors '+errs.join('; '));
+  await b.close();srv.close();console.log(failed?`${failed} check(s) failed`:'All checks passed');process.exit(failed?1:0)});

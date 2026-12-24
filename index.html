@@ -4,6 +4,7 @@
 <meta name="apple-mobile-web-app-title" content="NephroRx"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#8c2f47"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest">
 <title>NephroRx Prescription Desk</title>
+<meta name="claude:search" content="A prescription desk for a kidney clinic, used on an iPad. Register patients, enter lab reports in a dated grid with graphs, write prescriptions with brand and generic names, and print or share them as A4 PDFs in English and Indian languages. Includes a Today screen with follow-ups and fees, backups, offline use and an app lock. Also called an EMR or clinic practice management app.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -12,7 +13,7 @@
 :root{
   --bg:#f3f4f2; --panel:#ffffff; --ink:#18222b; --muted:#5d6872; --line:#dbe0dd; --soft:#eef0ee;
   --accent:#8c2f47; --accent-ink:#ffffff; --accent-soft:#f6e9ed;
-  --hi:#b6420f; --lo:#1f55c7; --ok:#2f7a4f; --band:#e6f0e9;
+  --hi:#b6420f; --lo:#1f55c7; --ok:#2f7a4f; --band:#e6f0e9; --s2:#2a7f78;
   --paper:#ffffff; --paper-ink:#111111; --paper-line:#c9c9c9;
   --f-head:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -21,11 +22,11 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#121619; --panel:#1a2025; --ink:#e5e9ec; --muted:#9aa5ae; --line:#2b333a; --soft:#20272d;
   --accent:#e0839b; --accent-ink:#1a0a10; --accent-soft:#3a2229;
-  --hi:#f08a5d; --lo:#8db3ff; --ok:#79c79a; --band:#1c2a22; color-scheme:dark}}
+  --hi:#f08a5d; --lo:#8db3ff; --ok:#79c79a; --band:#1c2a22; --s2:#5fc2b6; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#121619; --panel:#1a2025; --ink:#e5e9ec; --muted:#9aa5ae; --line:#2b333a; --soft:#20272d;
   --accent:#e0839b; --accent-ink:#1a0a10; --accent-soft:#3a2229;
-  --hi:#f08a5d; --lo:#8db3ff; --ok:#79c79a; --band:#1c2a22; color-scheme:dark}
+  --hi:#f08a5d; --lo:#8db3ff; --ok:#79c79a; --band:#1c2a22; --s2:#5fc2b6; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
@@ -155,6 +156,28 @@ td.new input{background:var(--accent-soft)}
 .paper .links .qr img{width:78px;height:78px;image-rendering:pixelated;display:block;margin:0 auto 2px}
 code.lk{display:block;padding:8px;background:var(--soft);border-radius:6px;font-family:var(--f-data);font-size:12px;word-break:break-all;user-select:all}
 #printArea{display:none}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--hi);color:#fff;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}
+.savebar .btn{color:var(--ink)}
+.btn.due{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.btn.danger{border-color:var(--hi);color:var(--hi)}
+.btn.danger.pri{background:var(--hi);color:#fff}
+.lockbar{margin-top:8px}
+.home{max-width:1000px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.stat b{font-family:var(--f-head);font-size:26px;font-variant-numeric:tabular-nums}.stat span{color:var(--muted);font-size:13px}
+.trow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.trow:last-child{border-bottom:0}.trow .hint{margin-left:auto}
+.lnk{border:0;background:none;padding:4px 0;cursor:pointer;text-align:left;color:var(--ink)}.lnk:hover b{text-decoration:underline}
+.tag.paid{background:var(--accent-soft);color:var(--accent);font-weight:600}
+summary.h2s{font-family:var(--f-head);font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);cursor:pointer;font-weight:600}
+.lock{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px 20px}
+.lockbox{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:320px;width:100%;text-align:center}.brand-l{font-family:var(--f-head);font-size:28px}.brand-l span{color:var(--accent)}
+.dots{display:flex;gap:14px}.dots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--accent)}.dots span.on{background:var(--accent)}
+.keys{display:grid;grid-template-columns:repeat(3,72px);gap:12px}.key{height:64px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-size:24px;cursor:pointer;color:var(--ink)}.key:active{background:var(--accent-soft)}
+#pinreset{display:flex;flex-direction:column;gap:6px;width:100%}
+.paper .lhl{display:flex;gap:12px;align-items:center}.paper .logo{max-height:60px;max-width:130px;object-fit:contain}
+.paper .sigwrap{text-align:right}.paper .sigimg{display:block;max-height:52px;max-width:190px;margin:0 0 2px auto}
+.alg{background:var(--hi);color:var(--bg);font-size:12px;padding:3px 10px;border-radius:12px;font-weight:600}
+.tag.kd{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.paper .allergy{border:1.5px solid #b6420f;padding:3px 8px;margin:6px 0 2px;display:inline-block;font-weight:600}
 .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .thumb{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0;overflow:hidden;text-align:left;cursor:pointer;display:flex;flex-direction:column;color:var(--ink)}
 .thumb img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--soft)}
@@ -203,7 +226,9 @@ code.lk{display:block;padding:8px;background:var(--soft);border-radius:6px;font-
 
 <header class="top">
   <div class="brand"><b>Nephro<span>Rx</span></b><small>Prescription desk</small></div>
+  <button class="btn" data-a="today">Today</button>
   <button class="btn pri" data-a="newPatient">+ New patient</button>
+  <button class="btn due" id="bkpill" data-a="settings" hidden>Backup needed</button>
   <button class="btn" data-a="settings">Clinic settings</button>
 </header>
 <div class="layout" id="layout">
@@ -214,6 +239,8 @@ code.lk{display:block;padding:8px;background:var(--soft);border-radius:6px;font-
   </aside>
   <main class="main" id="main"></main>
 </div>
+<div id="lock" class="lock" hidden></div>
+<div id="savebar" class="savebar" role="alert" hidden><b>Changes are NOT being saved on this iPad.</b> Do not close the app. Open Clinic settings and make a backup now, then tell Claude. <button class="btn sm" data-a="settings">Open settings</button></div>
 <div id="printArea"></div>
 <div class="overlay" id="ov" hidden><div class="modal" id="modal"></div></div>
 
@@ -222,10 +249,10 @@ code.lk{display:block;padding:8px;background:var(--soft);border-radius:6px;font-
 "use strict";
 /* ---------- reference data ---------- */
 const TESTS=[
- {g:'Renal',k:'cr',l:'S. Creatinine',u:'mg/dL',lo:0.6,hi:1.2},
+ {g:'Renal',k:'cr',l:'S. Creatinine',u:'mg/dL',lo:0.6,hi:1.2,M:[0.7,1.3],F:[0.6,1.1]},
  {g:'Renal',k:'egfr',l:'eGFR (auto)',u:'mL/min',calc:true,lo:60},
  {g:'Renal',k:'urea',l:'Blood urea',u:'mg/dL',lo:15,hi:40},
- {g:'Renal',k:'ua',l:'Uric acid',u:'mg/dL',lo:3.5,hi:7.2},
+ {g:'Renal',k:'ua',l:'Uric acid',u:'mg/dL',lo:3.5,hi:7.2,M:[3.5,7.2],F:[2.6,6.0]},
  {g:'Renal',k:'uacr',l:'Urine ACR',u:'mg/g',hi:30},
  {g:'Renal',k:'upcr',l:'Urine PCR',u:'g/g',hi:0.2},
  {g:'Electrolytes',k:'na',l:'Sodium',u:'mEq/L',lo:135,hi:145},
@@ -235,7 +262,7 @@ const TESTS=[
  {g:'Bone & mineral',k:'po4',l:'Phosphorus',u:'mg/dL',lo:2.5,hi:4.5},
  {g:'Bone & mineral',k:'pth',l:'iPTH',u:'pg/mL',lo:15,hi:65},
  {g:'Bone & mineral',k:'vitd',l:'25-OH Vit D',u:'ng/mL',lo:30,hi:100},
- {g:'Anaemia & general',k:'hb',l:'Haemoglobin',u:'g/dL',lo:12,hi:17},
+ {g:'Anaemia & general',k:'hb',l:'Haemoglobin',u:'g/dL',lo:12,hi:17,M:[13,17],F:[12,15.5]},
  {g:'Anaemia & general',k:'ferr',l:'Ferritin',u:'ng/mL',lo:100},
  {g:'Anaemia & general',k:'tsat',l:'TSAT',u:'%',lo:20,hi:50},
  {g:'Anaemia & general',k:'alb',l:'S. Albumin',u:'g/dL',lo:3.5,hi:5.2},
@@ -367,9 +394,40 @@ function rxLang(p){return (p&&p.lang)||db.settings.defaultLang||'en'}
 /* ---------- storage ---------- */
 const KEY='nephrorx-v1';
 let storageOK=true, saveT=null;
-function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){storageOK=false;return null}}
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(db));setStatus('Saved')}catch(e){storageOK=false;setStatus('Not saved: browser storage is off')}},300)}
+function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+/* Records live in IndexedDB (hundreds of MB on an iPad), one row per patient and per visit,
+   so a save writes only what changed. The old 5 MB localStorage copy is moved over once and checked. */
+let storeMode='idb';
+const DDB={p:null,open(){if(this.p)return this.p;this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('nephrorx-data',1);
+   r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('patients',{keyPath:'id'});d.createObjectStore('visits',{keyPath:'id'});d.createObjectStore('meta',{keyPath:'k'})};
+   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))}catch(e){rej(e)}});return this.p},
+ async getAll(){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction(['patients','visits','meta'],'readonly');const out={};
+   t.objectStore('patients').getAll().onsuccess=e=>{out.patients=e.target.result};t.objectStore('visits').getAll().onsuccess=e=>{out.visits=e.target.result};
+   t.objectStore('meta').get('settings').onsuccess=e=>{out.settings=e.target.result&&e.target.result.v};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)})},
+ async write(ps,vs,settings,delP,delV,wipe){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction(['patients','visits','meta'],'readwrite');
+   const sp=t.objectStore('patients'),sv=t.objectStore('visits');if(wipe){sp.clear();sv.clear()}
+   (delP||[]).forEach(id=>sp.delete(id));(delV||[]).forEach(id=>sv.delete(id));ps.forEach(p=>sp.put(p));vs.forEach(v=>sv.put(v));
+   if(settings)t.objectStore('meta').put({k:'settings',v:settings});t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('abort'))})}};
+const dirty={p:new Set(),v:new Set(),dp:new Set(),dv:new Set(),all:false};
+const markP=id=>{if(id)dirty.p.add(id)},markV=id=>{if(id)dirty.v.add(id)},markAll=()=>{dirty.all=true};
+function save(){if(cur.pid)markP(cur.pid);if(cur.vid&&!cur.draft)markV(cur.vid);clearTimeout(saveT);saveT=setTimeout(flush,300)}
+let flushing=null;
+async function flush(){clearTimeout(saveT);if(flushing){await flushing;}
+  if(storeMode==='ls'){try{localStorage.setItem(KEY,JSON.stringify(db));saveOK()}catch(e){saveFailed()}return}
+  const all=dirty.all,ps=all?db.patients.slice():[...dirty.p].map(P).filter(Boolean);
+  const vmap=all?null:new Map(db.visits.map(v=>[v.id,v]));const vs=all?db.visits.slice():[...dirty.v].map(id=>vmap.get(id)).filter(Boolean);
+  const dp=[...dirty.dp],dv=[...dirty.dv];const snap={p:[...dirty.p],v:[...dirty.v]};
+  dirty.p.clear();dirty.v.clear();dirty.dp.clear();dirty.dv.clear();dirty.all=false;
+  flushing=DDB.write(ps,vs,db.settings,dp,dv,all).then(saveOK,()=>{snap.p.forEach(markP);snap.v.forEach(markV);dp.forEach(x=>dirty.dp.add(x));dv.forEach(x=>dirty.dv.add(x));if(all)dirty.all=true;saveFailed()});
+  await flushing;flushing=null}
+function saveOK(){storageOK=true;setStatus('Saved');const b=$('#savebar');if(b)b.hidden=true}
+function saveFailed(){storageOK=false;setStatus('NOT SAVED');const b=$('#savebar');if(b){b.hidden=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&db)flush()});
+window.addEventListener('pagehide',()=>{if(db)flush()});
 const framed=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+/* On the clinic's own web address the printing tools come from the app's own folder (stored for offline use);
+   inside the Claude app they come from the public CDN. */
+const OWN=!framed&&/^https?:$/.test(location.protocol);
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -379,11 +437,13 @@ function today(){const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4)
 function addDays(iso,n){const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+n);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
 function dmy(iso,short){if(!iso)return '';const [y,m,d]=iso.split('-');return short?`${d}/${m}/${y.slice(2)}`:`${d}/${m}/${y}`}
 function validISO(s){return /^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s+'T00:00:00'))}
-function ageAt(p,iso){const base=Number(p.age);if(!base)return 0;const yrs=(new Date(iso)-new Date(p.createdAt.slice(0,10)))/(365.25*864e5);return Math.max(0,Math.floor(base+(yrs>0?yrs:0)))}
-function egfr(cr,age,sex){cr=parseFloat(cr);if(!cr||!age||(sex!=='M'&&sex!=='F'))return '';
+function ageAt(p,iso){if(p.dob&&validISO(p.dob)){const b=new Date(p.dob+'T00:00:00'),d=new Date(iso+'T00:00:00');let a=d.getFullYear()-b.getFullYear();if(d.getMonth()<b.getMonth()||(d.getMonth()===b.getMonth()&&d.getDate()<b.getDate()))a--;return Math.max(0,a)}
+  const base=Number(p.age);if(!base)return 0;const yrs=(new Date(iso)-new Date(p.createdAt.slice(0,10)))/(365.25*864e5);return Math.max(0,Math.floor(base+(yrs>0?yrs:0)))}
+function egfr(cr,age,sex){cr=parseFloat(cr);if(!cr||!age||age<18||(sex!=='M'&&sex!=='F'))return '';
   const f=sex==='F',k=f?0.7:0.9,a=f?-0.241:-0.302;
   const v=142*Math.pow(Math.min(cr/k,1),a)*Math.pow(Math.max(cr/k,1),-1.2)*Math.pow(0.9938,age)*(f?1.012:1);return String(Math.round(v))}
-function flag(t,v){const n=parseFloat(String(v).replace(/[<>]/g,''));if(isNaN(n))return '';if(t.hi!=null&&n>t.hi)return 'hi';if(t.lo!=null&&n<t.lo)return 'lo';return ''}
+function rng(t,sex){const r=sex&&t[sex];return r?{lo:r[0],hi:r[1]}:{lo:t.lo,hi:t.hi}}
+function flag(t,v,sex){const n=parseFloat(String(v).replace(/[<>]/g,''));if(isNaN(n)||!t)return '';const R=rng(t,sex);if(R.hi!=null&&n>R.hi)return 'hi';if(R.lo!=null&&n<R.lo)return 'lo';return ''}
 function allTests(){return TESTS.concat((db.settings.customTests||[]).map(c=>({g:'Other',k:c.k,l:c.l,u:c.u||''})))}
 function labVal(p,date,k){if(k==='egfr'){const c=(p.labs[date]||{}).cr;return egfr(c,ageAt(p,date),p.sex)}return (p.labs[date]||{})[k]||''}
 function freqText(f){const m={'1-0-0':'Morning','0-1-0':'Afternoon','0-0-1':'Night','1-0-1':'Morning & night','1-1-1':'Three times','1-1-1-1':'Four times','2-2-2':'2 tabs three times','½-0-0':'Half tab morning'};return m[f]||''}
@@ -402,43 +462,52 @@ function seed(){
   return {v:1,settings:{dr:'Dr. Your Name',quals:'MD (Medicine), DM (Nephrology)',reg:'Reg. No. MMC 00000',clinic:'Your Kidney Clinic',address:'Shop 1, Example Road, Thane (W) 400601',phone:'+91 98000 00000',timings:'Mon–Sat 10 am – 1 pm, 6 – 9 pm',footer:'For emergencies call the clinic number. Bring this prescription and all reports on your next visit.',nextNo:2,customTests:[],myDrugs:[],templates:TEMPLATES0},
     patients:[p],visits:[v]};
 }
-let db=load()||seed();
-db.settings.templates=db.settings.templates||TEMPLATES0;
-['phr','pins','drugUse','trans'].forEach(k=>{db.settings[k]=db.settings[k]||{}});
+let db=null,lostRecords=false;
+function prepDb(){db.settings.templates=db.settings.templates||TEMPLATES0;['phr','pins','drugUse','trans'].forEach(k=>{db.settings[k]=db.settings[k]||{}});reindex()}
+async function openStore(){
+  let x=null;try{x=await DDB.getAll()}catch(e){storeMode='ls'}
+  if(x&&x.settings)return {v:1,settings:x.settings,patients:x.patients||[],visits:x.visits||[]};
+  const old=load();let moved=null;try{moved=localStorage.getItem('nephrorx-moved')}catch(e){}
+  if(old&&storeMode==='idb'){try{await DDB.write(old.patients,old.visits,old.settings,[],[],true);const chk=await DDB.getAll();
+      if(!chk.settings||chk.patients.length!==old.patients.length||chk.visits.length!==old.visits.length)throw new Error('check');
+      try{localStorage.setItem('nephrorx-moved',new Date().toISOString());localStorage.removeItem(KEY)}catch(e){}return old}
+    catch(e){storeMode='ls';return old}}
+  if(old)return old;
+  if(moved)lostRecords=true;
+  const fresh=seed();if(storeMode==='idb')markAll();return fresh}
 let cur={pid:null,vid:null,draft:null};
 let stage={}; // pasted values awaiting confirmation: {date:{k:true}}
 
 const P=id=>db.patients.find(p=>p.id===id);
-const visitsOf=pid=>db.visits.filter(v=>v.patientId===pid).sort((a,b)=>b.date.localeCompare(a.date)||(b.updatedAt||'').localeCompare(a.updatedAt||''));
+let VIDX=null;function reindex(){VIDX=null}
+function vIndex(){if(!VIDX){VIDX=new Map();db.visits.forEach(v=>{let a=VIDX.get(v.patientId);if(!a)VIDX.set(v.patientId,a=[]);a.push(v)})}return VIDX}
+const visitsOf=pid=>(vIndex().get(pid)||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.updatedAt||'').localeCompare(a.updatedAt||''));
 function curVisit(){return cur.draft||db.visits.find(v=>v.id===cur.vid)}
 function touchVisit(){const v=curVisit();v.updatedAt=new Date().toISOString();
-  if(cur.draft){db.visits.push(cur.draft);cur.vid=cur.draft.id;cur.draft=null;renderVisitChips();renderList()}
+  if(cur.draft){db.visits.push(cur.draft);reindex();cur.vid=cur.draft.id;cur.draft=null;renderVisitChips();renderList()}
   save()}
-function newDraft(pid){return {id:uid(),patientId:pid,date:today(),vitals:{},complaints:'',diagnosis:[],rx:[],advice:[],testsAdvised:'',followUp:'',notes:''}}
+function arm(b,txt){if(b.dataset.armed)return true;b.dataset.armed='1';const o=b.textContent;b.textContent=txt;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=o}},4000);return false}
+function isLocked(v){if(!v||v===cur.draft||cur.unlocked===v.id)return false;return (v.createdDay||v.date||'')<today()}
+function newDraft(pid){return {id:uid(),patientId:pid,createdDay:today(),date:today(),vitals:{},complaints:'',diagnosis:[],rx:[],advice:[],testsAdvised:'',followUp:'',notes:''}}
 
 /* ---------- patient list ---------- */
-function renderList(){
+function renderList(){if(!db)return;
   const q=$('#search').value.trim().toLowerCase();
-  const last=pid=>(visitsOf(pid)[0]||{}).date||'';
-  const ps=db.patients.filter(p=>!q||(p.name+' '+p.phone+' '+p.uhid).toLowerCase().includes(q))
-    .sort((a,b)=>(last(b.id)||b.createdAt).localeCompare(last(a.id)||a.createdAt));
+  const LD=new Map();vIndex().forEach((a,pid)=>{let m='';a.forEach(v=>{if(v.date>m)m=v.date});LD.set(pid,m)});const last=pid=>LD.get(pid)||'';
+  const all=db.patients.filter(p=>!q||(p.name+' '+p.phone+' '+p.uhid).toLowerCase().includes(q))
+    .sort((a,b)=>(last(b.id)||b.createdAt).localeCompare(last(a.id)||a.createdAt));const ps=all.slice(0,150);
   $('#pcount').textContent=`${db.patients.length} patient${db.patients.length===1?'':'s'}${q?` · ${ps.length} match`:''}`;
   $('#plist').innerHTML=ps.map(p=>`<button class="pitem${p.id===cur.pid?' on':''}" data-a="openP" data-id="${p.id}">
     <span class="n">${esc(p.name)}</span>${p.sample?'<span class="tag">SAMPLE</span>':'<span></span>'}
-    <span class="m">${esc(p.uhid)} · ${esc(p.age)}/${esc(p.sex)} · ${esc(p.phone)}${last(p.id)?' · last '+dmy(last(p.id),1):''}</span></button>`).join('')||'<div class="hint">No patient found. Use “New patient”.</div>';
+    <span class="m">${esc(p.uhid)} · ${ageAt(p,today())}/${esc(p.sex)} · ${esc(p.phone)}${last(p.id)?' · last '+dmy(last(p.id),1):''}</span></button>`).join('')+(all.length>ps.length?`<div class="hint" style="padding:8px">Showing the latest ${ps.length} of ${all.length}. Search by name, mobile or UHID to find others.</div>`:'')||'<div class="hint">No patient found. Use “New patient”.</div>';
 }
 
 /* ---------- main sheet ---------- */
 function renderEmpty(){
-  $('#layout').classList.remove('has-p');
-  $('#main').innerHTML=`<div class="empty"><h1>Start a prescription</h1>
-  <p>Pick a patient on the left, or register a new one. Every change saves by itself.</p>
-  <ol><li>Register the patient: name, age, sex, phone.</li><li>Type report values into the investigation grid, or paste the report text.</li><li>Add medicines from the list, or copy the last prescription.</li><li>Preview, print, and send to the patient on WhatsApp.</li></ol>
-  <div class="row"><button class="btn pri" data-a="newPatient">+ New patient</button><button class="btn" data-a="openP" data-id="${db.patients[0]?db.patients[0].id:''}">Open the sample patient</button></div>
-  ${storageOK?'':'<div class="warn">This browser is blocking storage, so data will be lost when you close the page.</div>'}</div>`;
+  $('#layout').classList.remove('has-p');$('#main').innerHTML=homeHTML(false);
 }
 function openPatient(pid,vid){
-  cur.pid=pid;const vs=visitsOf(pid);
+  if(pid!==cur.pid)cur.unlocked=null;cur.pid=pid;const vs=visitsOf(pid);
   if(vid){cur.vid=vid;cur.draft=null}
   else{const t=vs.find(v=>v.date===today());if(t){cur.vid=t.id;cur.draft=null}else{cur.vid=null;cur.draft=prefillFromLast(newDraft(pid))}}
   stage={};renderList();renderSheet();
@@ -446,7 +515,7 @@ function openPatient(pid,vid){
 function renderVisitChips(){
   const el=$('#vchips');if(!el)return;const v=curVisit();
   el.innerHTML='<span class="hint">Visits:</span>'+visitsOf(cur.pid).map(x=>`<button class="chip${x.id===v.id?' on':''}" data-a="openV" data-id="${x.id}">${dmy(x.date)}</button>`).join('')+
-   (cur.draft?'<span class="chip on">New visit (today)</span>':`<button class="chip" data-a="newVisit">+ New visit</button>`);
+   (cur.draft?'<span class="chip on">New visit (today)</span>':`<button class="chip" data-a="newVisit">+ New visit</button><button class="btn sm ghost" data-a="delVisit">Delete this visit</button>`);
 }
 function renderSheet(){
   const p=P(cur.pid),v=curVisit();if(!p){renderEmpty();return}
@@ -455,12 +524,19 @@ function renderSheet(){
   $('#main').innerHTML=`<div class="sheet">
   <section class="card">
     <div class="phead"><button class="btn sm back" data-a="back">← Patients</button>
-      <h1>${esc(p.name)}</h1><span class="meta">${esc(p.uhid)} · ${esc(p.age)} y / ${esc(p.sex)} · ${esc(p.phone)}${p.address?' · '+esc(p.address):''}${p.ref&&(p.ref.name||p.ref.channel)?' · Ref: '+esc(p.ref.name||p.ref.channel):''}</span>
+      <h1>${esc(p.name)}</h1><span class="meta">${esc(p.uhid)} · ${ageAt(p,today())} y / ${esc(p.sex)} · ${esc(p.phone)}${p.address?' · '+esc(p.address):''}${p.ref&&(p.ref.name||p.ref.channel)?' · Ref: '+esc(p.ref.name||p.ref.channel):''}</span>
       ${p.sample?'<span class="tag">SAMPLE PATIENT</span>':''}${p.consent?`<span class="tag" title="Consent recorded ${dmy(p.consent.slice(0,10))}">CONSENT ✓</span>`:'<button class="btn sm" data-a="editPatient">Record consent</button>'}
       <button class="btn sm ghost" data-a="editPatient">Edit details</button></div>
+    <div class="row" style="margin-top:8px">${p.allergy?`<span class="alg">Allergies: ${esc(p.allergy)}</span>`:'<button class="btn sm ghost" data-a="editPatient">Allergies: not recorded</button>'}
+      ${(()=>{const k=kdigo(p);return k?`<span class="tag kd" title="${esc(k.detail)}. Staging needs the abnormality to last more than 3 months.">KDIGO ${esc(k.text)}</span><span class="hint">${esc(k.detail)}</span><button class="btn sm ghost" data-a="addStage">Add to diagnosis</button>`:''})()}</div>
+    ${renalSummary(p)?`<p style="margin:8px 0 0"><b>${p.renal.type==='tx'?'Transplant':'Dialysis'}:</b> <span id="renalsum">${esc(renalSummary(p))}</span></p>`:''}
+    <div style="margin-top:8px"><label class="f">Past history (kept for every visit)<textarea class="inp" id="p_hx" data-pf="history" data-smart="hx" placeholder="e.g. Diabetes since 10 years" rows="2">${esc(p.history)}</textarea></label><div class="sugg" id="sg_hx"></div></div>
     <div class="visits" id="vchips"></div>
+    ${isLocked(v)?`<div class="warn row lockbar"><span style="flex:1;min-width:220px">This visit from <b>${dmy(v.date)}</b> is locked, so the record stays as it was. To correct it, tap Amend; the prescription will show “Amended on ${dmy(today())}”.</span><button class="btn sm" data-a="amend">Amend this visit</button></div>`
+      :(v.amended||[]).length?`<p class="hint" style="margin:8px 0 0">Amended on ${v.amended.map(d=>dmy(d)).join(', ')}.</p>`:''}
   </section>
-  <section class="card"><h2>Visit &amp; vitals</h2>
+  <section class="card"><details${p.renal&&p.renal.type&&p.renal.type!=='none'?' open':''}><summary class="h2s">Dialysis &amp; transplant</summary><div id="renalbox" style="margin-top:10px">${renalHTML(p)}</div></details></section>
+  <section class="card vsec"><h2>Visit &amp; vitals</h2>
     <div class="vit">
       <label class="f">Visit date<input class="inp" type="date" id="v_date" data-f="date" value="${esc(v.date)}"></label>
       <label class="f">BP (mmHg)<input class="inp" id="v_bp" data-f="vitals.bp" placeholder="130/80" value="${esc(v.vitals.bp)}"></label>
@@ -472,11 +548,10 @@ function renderSheet(){
       <label class="f">BMI<input class="inp" id="v_bmi" readonly tabindex="-1" value="${bmi(v)}"></label>
     </div>
   </section>
-  <section class="card"><h2>Complaints &amp; diagnosis</h2>
+  <section class="card vsec"><h2>Complaints &amp; diagnosis</h2>
     <div class="grid2">
       <div><label class="f">Chief complaints<textarea class="inp" id="v_cc" data-f="complaints" data-smart="cc" placeholder="Start typing: suggestions appear below">${esc(v.complaints)}</textarea></label><div class="sugg" id="sg_cc"></div></div>
-      <div><label class="f">Past history (kept for every visit)<textarea class="inp" id="p_hx" data-pf="history" data-smart="hx" placeholder="e.g. Diabetes since 10 years">${esc(p.history)}</textarea></label><div class="sugg" id="sg_hx"></div></div>
-      <div style="grid-column:1/-1"><label class="f">Clinical notes (not printed)<textarea class="inp" id="v_notes" data-f="notes" data-smart="notes">${esc(v.notes)}</textarea></label><div class="sugg" id="sg_notes"></div></div>
+      <div><label class="f">Clinical notes (not printed)<textarea class="inp" id="v_notes" data-f="notes" data-smart="notes">${esc(v.notes)}</textarea></label><div class="sugg" id="sg_notes"></div></div>
     </div>
     <div style="margin-top:10px" class="chips" id="dchips"></div>
     <div class="row" style="margin-top:8px"><input class="inp" id="dx_add" placeholder="Type another diagnosis and press Enter" style="max-width:380px"></div>
@@ -495,7 +570,7 @@ function renderSheet(){
     <label class="btn sm pri" for="ph_in">Take or add photo</label><input type="file" id="ph_in" accept="image/*" multiple hidden></span></h2>
     <div class="files" id="files"></div>
   </section>
-  <section class="card"><h2>℞ Medicines
+  <section class="card vsec"><h2>℞ Medicines
     <span class="sp"><button class="btn sm" data-a="copyLast">Copy last prescription</button>
     <select class="inp" id="tpl" style="width:auto;padding:4px 8px"><option value="">Apply template…</option>${tpl}</select>
     <button class="btn sm" data-a="saveTpl">Save as template</button></span></h2>
@@ -504,7 +579,7 @@ function renderSheet(){
     <div style="margin-top:8px"><input class="inp" id="drug_q" enterkeyhint="enter" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type a medicine (e.g. telmi, bicarb, tacro) and press Enter" autocomplete="off"></div>
     <div class="sugg" id="sugg"></div>
   </section>
-  <section class="card"><h2>Advice &amp; follow-up</h2>
+  <section class="card vsec"><h2>Advice &amp; follow-up</h2>
     <div class="chips" id="achips"></div>
     <div class="row" style="margin-top:8px"><input class="inp" id="adv_add" placeholder="Type other advice and press Enter" style="max-width:480px"></div>
     <div class="grid2" style="margin-top:12px">
@@ -521,11 +596,14 @@ function renderSheet(){
         ${[7,15,30,60,90].map(n=>`<button class="btn sm" data-a="fu" data-n="${n}">${n<30?n+' d':n/30+' m'}</button>`).join('')}</div></label>
     </div>
   </section>
+  <section class="card"><h2>Fee &amp; receipt</h2><div id="billbox"></div></section>
   <div class="actions"><span class="st" id="status">${cur.draft?'New visit: starts saving when you type':'Saved'}</span>
     <button class="btn" data-a="whatsapp">Send on WhatsApp</button>
     <button class="btn pri" data-a="preview">Preview prescription</button></div>
   </div>`;
   renderVisitChips();renderDx();renderLabs();renderRx();renderAdvice();renderSugg('');renderFiles();renderReferTo();
+  renderBill();
+  if(isLocked(v))document.querySelectorAll('.vsec input,.vsec select,.vsec textarea,.vsec button').forEach(e=>{if(e.id!=='p_hx')e.disabled=true});
   $('#ph_in').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;setStatus('Saving photo…');
     const n=await addFiles(fs,$('#ph_kind').value,today(),'');setStatus(n?`Saved ${n} photo${n>1?'s':''}`:'Only photos can be added here')});
 }
@@ -543,7 +621,7 @@ function renderLabs(){
   allTests().forEach(t=>{
     if(t.g!==g){g=t.g;rows+=`<tr class="grp"><th colspan="${dates.length+1}">${esc(g)}</th></tr>`}
     rows+=`<tr><th class="tn">${esc(t.l)}<small>${esc(t.u)}</small></th>`+dates.map(d=>{
-      const val=labVal(p,d,t.k);const fl=flag(t,val);const nw=stage[d]&&stage[d][t.k]?' new':'';
+      const val=labVal(p,d,t.k);const fl=flag(t,val,p.sex);const nw=stage[d]&&stage[d][t.k]?' new':'';
       return t.calc?`<td class="calc ${fl}" id="eg_${d}">${esc(val)}</td>`:
        `<td class="${fl}${nw}"><input enterkeyhint="next" aria-label="${esc(t.l)} ${dmy(d)}" inputmode="decimal" data-lab="${d}" data-k="${t.k}" value="${esc(val)}"></td>`}).join('')+'</tr>';
   });
@@ -583,23 +661,23 @@ function addRx(d){const v=curVisit();const u=drugUse()[d[0]]||{};const r={brand:
 const CH_SCREEN={line:'var(--accent)',grid:'var(--line)',band:'var(--band)',muted:'var(--muted)',hi:'var(--hi)',lo:'var(--lo)',surf:'var(--panel)'};
 const CH_PAPER={line:'#8c2f47',grid:'#d9d9d9',band:'#e6f0e9',muted:'#555555',hi:'#b6420f',lo:'#1f55c7',surf:'#ffffff'};
 let labView='table';
-function graphSel(){return db.settings.graphTests||['cr','egfr','hb','k','po4','uacr']}
+function graphSel(){return db.settings.graphTests||['cr','egfr','hb','k','po4','uacr','v_bp','v_wt']}
 function seriesOf(p,k){return Object.keys(p.labs).sort().map(d=>{const raw=String(labVal(p,d,k)||'');return {d,raw,v:parseFloat(raw.replace(/[<>]/g,''))}}).filter(x=>!isNaN(x.v))}
 function niceTicks(lo,hi,n){const span=hi-lo||Math.abs(hi)||1;const s0=span/n;const mag=Math.pow(10,Math.floor(Math.log10(s0)));
   const step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=s0);const a=Math.floor(lo/step)*step,b=Math.ceil(hi/step)*step;
   const t=[];for(let x=a;x<=b+step/2;x+=step)t.push(+x.toFixed(6));if(t.length<2)t.push(+(a+step).toFixed(6));return t}
 const fmtN=v=>Math.abs(v)>=100?String(Math.round(v)):String(+v.toFixed(2));
-function rangeText(t){return t.lo!=null&&t.hi!=null?`${t.lo}–${t.hi}`:t.hi!=null?`below ${t.hi}`:t.lo!=null?`${t.lo} or more`:''}
-function chartSVG(p,t,opt){opt=opt||{};const C=opt.paper?CH_PAPER:CH_SCREEN;const S=seriesOf(p,t.k);if(!S.length)return '';
+function rangeText(t,sex){const R=rng(t,sex);return R.lo!=null&&R.hi!=null?`${R.lo}–${R.hi}`:R.hi!=null?`below ${R.hi}`:R.lo!=null?`${R.lo} or more`:''}
+function chartSVG(p,t,opt){opt=opt||{};const C=opt.paper?CH_PAPER:CH_SCREEN;const S=seriesOf(p,t.k);if(!S.length)return '';const R=rng(t,p.sex);
   const W=320,Hh=140,ml=36,mr=14,mt=10,mb=22,pw=W-ml-mr,ph=Hh-mt-mb;
   const vals=S.map(x=>x.v);let lo=Math.min(...vals),hi=Math.max(...vals);
   const near=(r)=>r!=null&&r>=lo-(hi-lo||Math.abs(hi)||1)*1.5&&r<=hi+(hi-lo||Math.abs(hi)||1)*1.5;
-  if(near(t.lo))lo=Math.min(lo,t.lo);if(near(t.hi))hi=Math.max(hi,t.hi);
+  if(near(R.lo))lo=Math.min(lo,R.lo);if(near(R.hi))hi=Math.max(hi,R.hi);
   const ticks=niceTicks(lo,hi,3);const y0=ticks[0],y1=ticks[ticks.length-1];
   const ts=S.map(x=>new Date(x.d+'T00:00:00').getTime());const t0=ts[0],t1=ts[ts.length-1];
   const X=tm=>ml+(t1===t0?pw/2:(tm-t0)/(t1-t0)*pw);const Y=v=>mt+ph-(v-y0)/((y1-y0)||1)*ph;
   let g='';
-  if(t.lo!=null||t.hi!=null){const top=Y(Math.min(t.hi!=null?t.hi:y1,y1)),bot=Y(Math.max(t.lo!=null?t.lo:y0,y0));
+  if(R.lo!=null||R.hi!=null){const top=Y(Math.min(R.hi!=null?R.hi:y1,y1)),bot=Y(Math.max(R.lo!=null?R.lo:y0,y0));
     if(bot>top)g+=`<rect x="${ml}" y="${top.toFixed(1)}" width="${pw}" height="${(bot-top).toFixed(1)}" style="fill:${C.band}"/>`}
   ticks.forEach(v=>{const y=Y(v).toFixed(1);g+=`<line x1="${ml}" x2="${ml+pw}" y1="${y}" y2="${y}" style="stroke:${C.grid};stroke-width:1"/><text x="${ml-6}" y="${y}" dy="3.5" text-anchor="end" style="fill:${C.muted};font-size:10px;font-family:inherit">${fmtN(v)}</text>`});
   const xl=[0];if(S.length>1)xl.push(S.length-1);
@@ -607,24 +685,26 @@ function chartSVG(p,t,opt){opt=opt||{};const C=opt.paper?CH_PAPER:CH_SCREEN;cons
   xl.forEach(i=>{const anchor=S.length===1?'middle':i===0?'start':i===S.length-1?'end':'middle';
     g+=`<text x="${X(ts[i]).toFixed(1)}" y="${Hh-6}" text-anchor="${anchor}" style="fill:${C.muted};font-size:10px;font-family:inherit">${dmy(S[i].d,1)}</text>`});
   if(S.length>1)g+=`<path d="${S.map((x,i)=>(i?'L':'M')+X(ts[i]).toFixed(1)+' '+Y(x.v).toFixed(1)).join(' ')}" style="fill:none;stroke:${C.line};stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>`;
-  S.forEach((x,i)=>{const f=flag(t,x.raw);const col=f==='hi'?C.hi:f==='lo'?C.lo:C.line;const cx=X(ts[i]).toFixed(1),cy=Y(x.v).toFixed(1);
+  S.forEach((x,i)=>{const f=flag(t,x.raw,p.sex);const col=f==='hi'?C.hi:f==='lo'?C.lo:C.line;const cx=X(ts[i]).toFixed(1),cy=Y(x.v).toFixed(1);
     g+=`<circle cx="${cx}" cy="${cy}" r="4.5" style="fill:${col};stroke:${C.surf};stroke-width:2"/>`;
     if(!opt.paper)g+=`<circle class="hit" cx="${cx}" cy="${cy}" r="16" style="fill:transparent;cursor:pointer" data-tip="${esc(dmy(x.d)+': '+x.raw+' '+t.u+(f==='hi'?' ↑ high':f==='lo'?' ↓ low':''))}"/>`});
   const last=S[S.length-1];
   return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="${esc(t.l)}: ${S.map(x=>dmy(x.d,1)+' '+x.raw).join(', ')}" style="display:block;overflow:visible">${g}</svg>`}
-function chartHead(p,t){const S=seriesOf(p,t.k);const last=S[S.length-1];const f=flag(t,last.raw);
-  return `<b>${esc(t.l)}</b> <span class="hint">${esc(t.u)}${rangeText(t)?' · usual '+esc(rangeText(t)):''}</span><span class="last">${esc(last.raw)}${f==='hi'?' ↑':f==='lo'?' ↓':''}</span>`}
-function renderGraphs(){const p=P(cur.pid);const withData=allTests().filter(t=>seriesOf(p,t.k).length);const sel=graphSel();
-  if(!withData.length){$('#labwrap').innerHTML='<div style="padding:14px" class="hint">No report values yet. Graphs appear once values are entered.</div>';return}
+function chartHead(p,t){const S=seriesOf(p,t.k);const last=S[S.length-1];const f=flag(t,last.raw,p.sex);
+  return `<b>${esc(t.l)}</b> <span class="hint">${esc(t.u)}${rangeText(t,p.sex)?' · usual '+esc(rangeText(t,p.sex)):''}</span><span class="last">${esc(last.raw)}${f==='hi'?' ↑':f==='lo'?' ↓':''}</span>`}
+const isV=t=>t.k.startsWith('v_');const gHas=(p,t)=>isV(t)?vitalSeries(p,t.k).length:seriesOf(p,t.k).length;
+const gHead=(p,t)=>isV(t)?vchartHead(p,t):chartHead(p,t);const gSVG=(p,t,o)=>isV(t)?vchartSVG(p,t,o):chartSVG(p,t,o);
+function renderGraphs(){const p=P(cur.pid);const withData=VITALS.concat(allTests()).filter(t=>gHas(p,t));const sel=graphSel();
+  if(!withData.length){$('#labwrap').innerHTML='<div style="padding:14px" class="hint">No report values or vitals yet. Graphs appear once values are entered.</div>';return}
   const shown=withData.filter(t=>sel.includes(t.k));
   $('#labwrap').innerHTML=`<div style="padding:10px 12px 0" class="chips">${withData.map(t=>`<button class="chip${sel.includes(t.k)?' on':''}" data-a="gsel" data-k="${t.k}">${esc(t.l)}</button>`).join('')}</div>
-   <div class="charts">${shown.map(t=>`<div class="chart"><div class="chd">${chartHead(p,t)}</div>${chartSVG(p,t)}<div class="tip" hidden></div></div>`).join('')||'<div class="hint">Tap a test above to show its graph.</div>'}</div>
+   <div class="charts">${shown.map(t=>`<div class="chart"><div class="chd">${gHead(p,t)}</div>${gSVG(p,t)}<div class="tip" hidden></div></div>`).join('')||'<div class="hint">Tap a test above to show its graph.</div>'}</div>
    <p class="hint" style="padding:0 12px 10px">Shaded band: usual range. Coloured dots are outside it. Tap a dot to see its value.</p>`}
 function labTable(p,dates,tests){return `<table class="lt"><thead><tr><th>Test</th>${dates.map(d=>`<th>${dmy(d)}</th>`).join('')}</tr></thead><tbody>
-  ${tests.map(t=>`<tr><td>${esc(t.l)} <span style="color:#666">${esc(t.u)}</span></td>${dates.map(d=>{const x=labVal(p,d,t.k),f=flag(t,x);return `<td${f?' style="font-weight:700"':''}>${esc(x)}${f==='hi'?' ↑':f==='lo'?' ↓':''}</td>`}).join('')}</tr>`).join('')}</tbody></table>`}
-function paperCharts(p,limit){const ts=graphSel().map(k=>allTests().find(t=>t.k===k)).filter(t=>t&&seriesOf(p,t.k).length).slice(0,limit||99);
-  return ts.length?`<div class="pcharts">${ts.map(t=>`<div class="pchart"><div class="pch">${chartHead(p,t)}</div>${chartSVG(p,t,{paper:true})}</div>`).join('')}</div>`:''}
-function letterhead(){const s=db.settings;return `<div class="lh"><div><div class="dr">${esc(s.dr)}</div><div>${esc(s.quals)}</div><div>${esc(s.reg)}</div></div>
+  ${tests.map(t=>`<tr><td>${esc(t.l)} <span style="color:#666">${esc(t.u)}</span></td>${dates.map(d=>{const x=labVal(p,d,t.k),f=flag(t,x,p.sex);return `<td${f?' style="font-weight:700"':''}>${esc(x)}${f==='hi'?' ↑':f==='lo'?' ↓':''}</td>`}).join('')}</tr>`).join('')}</tbody></table>`}
+function paperCharts(p,limit){const ts=graphSel().map(k=>VITALS.concat(allTests()).find(t=>t.k===k)).filter(t=>t&&gHas(p,t)).slice(0,limit||99);
+  return ts.length?`<div class="pcharts">${ts.map(t=>`<div class="pchart"><div class="pch">${gHead(p,t)}</div>${gSVG(p,t,{paper:true})}</div>`).join('')}</div>`:''}
+function letterhead(){const s=db.settings;return `<div class="lh"><div class="lhl">${imgOK(s.logoImg)?`<img class="logo" src="${s.logoImg}" alt="Logo">`:''}<div><div class="dr">${esc(s.dr)}</div><div>${esc(s.quals)}</div><div>${esc(s.reg)}</div></div></div>
      <div class="r"><b>${esc(s.clinic)}</b><div>${esc(s.address)}</div><div>${esc(s.phone)}</div><div>${esc(s.timings)}</div></div></div>`}
 function labHTML(){const s=db.settings,p=P(cur.pid);
   const dates=Object.keys(p.labs).sort().filter(d=>allTests().some(t=>labVal(p,d,t.k)));const tests=allTests().filter(t=>dates.some(d=>labVal(p,d,t.k)));
@@ -635,11 +715,11 @@ function labHTML(){const s=db.settings,p=P(cur.pid);
    ${chunks.length?chunks.map(ds=>labTable(p,ds,tests.filter(t=>ds.some(d=>labVal(p,d,t.k))))).join('<div style="height:8px"></div>'):'<div>No report values recorded.</div>'}
    ${chunks.length?'<div class="legend">eGFR by CKD-EPI 2021 (creatinine). ↑ above, ↓ below the usual range.</div>':''}
    ${paperCharts(p)?'<h4>Trends</h4>'+paperCharts(p):''}
-   <div class="sig"><div></div><div class="r"><b>${esc(s.dr)}</b><div>${esc(s.reg)}</div></div></div>
+   ${sigBlock()}
    ${s.footer?`<div class="foot">${esc(s.footer)}</div>`:''}</div>`}
 /* ---------- what to print ---------- */
-const PRINT_PARTS=[['lh','Clinic header'],['refby','Referred by'],['vitals','Vitals'],['cc','Complaints'],['hx','Past history'],['dx','Diagnosis'],['labs','Lab trend table'],['graphs','Lab graphs'],['rx','Medicines'],['adv','Advice'],['tests','Tests before next visit'],['next','Next visit'],['refto','Referred to'],['links','Website & QR code'],['foot','Footer note']];
-function printOpts(){return Object.assign({vitals:true,cc:true,hx:true,dx:true,labs:true,graphs:false,rx:true,adv:true,tests:true,next:true,links:true,foot:true,labN:5,labRows:'all',labCompact:false,lh:true,refby:true,refto:true,mSide:15,mTop:12,mBottom:12},db.settings.print||{})}
+const PRINT_PARTS=[['lh','Clinic header'],['refby','Referred by'],['allergy','Allergies'],['vitals','Vitals'],['cc','Complaints'],['hx','Past history'],['dx','Diagnosis'],['labs','Lab trend table'],['graphs','Lab graphs'],['rx','Medicines'],['adv','Advice'],['tests','Tests before next visit'],['next','Next visit'],['refto','Referred to'],['renal','Dialysis / transplant'],['sign','Signature image'],['links','Website & QR code'],['foot','Footer note']];
+function printOpts(){return Object.assign({vitals:true,cc:true,hx:true,dx:true,labs:true,graphs:false,rx:true,adv:true,tests:true,next:true,links:true,foot:true,labN:5,labRows:'all',labCompact:false,lh:true,refby:true,allergy:true,refto:true,renal:true,sign:true,mSide:15,mTop:12,mBottom:12},db.settings.print||{})}
 function paperPad(){const pr=printOpts();return `padding:${+pr.mTop}mm ${+pr.mSide}mm ${+pr.mBottom}mm`}
 function printPanel(){const pr=printOpts();return `<details class="pp" open><summary>What to print</summary><div class="ppgrid">
   ${PRINT_PARTS.map(([k,l])=>`<label class="chk"><input type="checkbox" data-pp="${k}" ${pr[k]?'checked':''}>${l}</label>`).join('')}
@@ -656,7 +736,7 @@ function pickChips(){const pr=printOpts();if(pr.labRows!=='pick'||!cur.pid)retur
   const have=allTests().filter(t=>Object.keys(p.labs).some(d=>labVal(p,d,t.k)));
   return `<p class="hint" style="margin:8px 0 4px">Tap the tests to print (remembered for every patient):</p><div class="chips">${have.map(t=>`<button class="chip${sel.includes(t.k)?' on':''}" data-a="ppTest" data-k="${t.k}">${esc(t.l)}</button>`).join('')}</div>`}
 function rxLabRows(p,dates,tests,pr){
-  if(pr.labRows==='abn')return tests.filter(t=>dates.some(d=>flag(t,labVal(p,d,t.k))));
+  if(pr.labRows==='abn')return tests.filter(t=>dates.some(d=>flag(t,labVal(p,d,t.k),p.sex)));
   if(pr.labRows==='pick'){const sel=printTests();return tests.filter(t=>sel.includes(t.k))}
   return tests}
 function rxLabBlock(p,dates,tests,pr){if(pr.labCompact&&tests.length>3){const h=Math.ceil(tests.length/2);return `<div class="lt2">${labTable(p,dates,tests.slice(0,h))}${labTable(p,dates,tests.slice(h))}</div>`}
@@ -667,7 +747,7 @@ const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform===
 function doPrint(kind){if(cur.draft)touchVisit();
   if(!framed&&!isIOS){const M=printOpts();let st=$('#pagestyle');if(!st){st=document.createElement('style');st.id='pagestyle';document.head.appendChild(st)}
     st.textContent=`@media print{@page{size:A4;margin:${+M.mTop}mm ${+M.mSide}mm ${+M.mBottom}mm}#printArea .paper{padding:0!important}}`;
-    $('#printArea').innerHTML=kind==='lab'?labHTML():rxHTML();window.print()}
+    $('#printArea').innerHTML=kind==='lab'?labHTML():kind==='receipt'?receiptHTML():rxHTML();window.print()}
   else pdfFlow(kind,'print')}
 function normFreq(s){s=String(s||'').trim();if(/^[\d½¼¾\/\s.-]+$/.test(s))s=s.replace(/\s+/g,'').replace(/1\/2/g,'½').replace(/1\/4/g,'¼').replace(/3\/4/g,'¾');return s}
 function cacheOf(t,lang){return lang==='en'||!t?'':((db.settings.trans||{})[lang]||{})[t]||''}
@@ -683,6 +763,13 @@ function untranslated(v,lang){if(lang==='en')return [];const out=new Set();
 const REF_CH=['Self','Doctor','Hospital','Patient / family','Website','Our app','Google search','Social media','Health camp','Insurance / TPA','Other'];
 const SPECS=['Physician','Cardiologist','Diabetologist / Endocrinologist','Urologist','Vascular surgeon','Transplant surgeon','Interventional radiologist','Ophthalmologist','Neurologist','Gastroenterologist','Hepatologist','Pulmonologist','Rheumatologist','Haematologist','Oncologist','Gynaecologist / Obstetrician','Paediatric nephrologist','Psychiatrist','Dietitian','Physiotherapist','Dialysis unit'];
 function refDoctors(){return db.settings.doctors=db.settings.doctors||[]}
+function kdigo(p){let eg=null,ed='',al=null,ad='',ak='';
+  Object.keys(p.labs).sort().forEach(d=>{const e=labVal(p,d,'egfr');if(e){eg=+e;ed=d}const L=p.labs[d]||{};
+    const a=parseFloat(L.uacr),c=parseFloat(L.upcr);if(!isNaN(a)){al=a;ad=d;ak='acr'}else if(!isNaN(c)){al=c;ad=d;ak='pcr'}});
+  if(eg==null)return null;const G=eg>=90?'G1':eg>=60?'G2':eg>=45?'G3a':eg>=30?'G3b':eg>=15?'G4':'G5';
+  const A=al==null?'':ak==='acr'?(al<30?'A1':al<=300?'A2':'A3'):(al<0.15?'A1':al<=0.5?'A2':'A3');
+  if((G==='G1'||G==='G2')&&(!A||A==='A1'))return null;
+  return {text:`CKD ${G}${A?' '+A:''}`,detail:`eGFR ${eg} on ${dmy(ed)}${A?`, ${ak==='acr'?'urine ACR':'urine PCR'} ${al} on ${dmy(ad)}`:''}`}}
 function referrerNames(){return [...new Set(db.patients.map(p=>p.ref&&p.ref.name).filter(Boolean))].sort()}
 function renderReferTo(){const v=curVisit();const box=$('#refto_list');if(!box)return;const list=v.referTo||[];
   box.innerHTML=list.length?list.map((r,i)=>`<div class="row reft"><span style="flex:1;min-width:200px"><b>${esc(r.name)}</b>${r.spec?' · '+esc(r.spec):''}${r.note?' · <span class="hint">'+esc(r.note)+'</span>':''}</span><button class="x" data-a="refDel" data-i="${i}">Remove</button></div>`).join(''):''}
@@ -705,7 +792,9 @@ function rxHTML(langOverride){
   const refBy=p.ref&&(p.ref.name||(p.ref.channel&&p.ref.channel!=='Self'))?(p.ref.name||p.ref.channel):'';
   return `<div class="paper" lang="${lang==='en'?'en':lang}" style="${paperPad()}${loc?`;font-family:var(--f-body),'${LFONT[lang]}'`:''}">
    ${pr.lh?letterhead():''}
-   <div class="pt"><span><b>Name:</b> ${esc(p.name)}</span><span><b>Age/Sex:</b> ${ageAt(p,v.date)} y / ${esc(p.sex)}</span><span><b>UHID:</b> ${esc(p.uhid)}</span><span><b>Phone:</b> ${esc(p.phone)}</span><span><b>Date:</b> ${dmy(v.date)}</span>${pr.refby&&refBy?`<span><b>Ref. by:</b> ${esc(refBy)}</span>`:''}</div>
+   <div class="pt"><span><b>Name:</b> ${esc(p.name)}</span><span><b>Age/Sex:</b> ${ageAt(p,v.date)} y / ${esc(p.sex)}</span><span><b>UHID:</b> ${esc(p.uhid)}</span><span><b>Phone:</b> ${esc(p.phone)}</span><span><b>Date:</b> ${dmy(v.date)}</span>${(v.amended||[]).length?`<span><b>Amended:</b> ${v.amended.map(d=>dmy(d)).join(', ')}</span>`:''}${pr.refby&&refBy?`<span><b>Ref. by:</b> ${esc(refBy)}</span>`:''}</div>
+   ${pr.allergy&&p.allergy?`<div class="allergy"><b>Allergies:</b> ${esc(p.allergy)}</div>`:''}
+   ${pr.renal&&renalSummary(p)?`<div class="pt"><span><b>${p.renal.type==='tx'?'Transplant':'Dialysis'}:</b> ${esc(renalSummary(p))}</span></div>`:''}
    ${pr.vitals&&vit.length?`<div class="pt">${vit.map(x=>`<span><b>${x[0]}:</b> ${esc(x[1])} ${x[2]}</span>`).join('')}</div>`:''}
    ${pr.cc&&v.complaints.trim()?`<h4>Complaints</h4><div>${esc(tidy(v.complaints)).replace(/\n/g,'<br>')}</div>`:''}
    ${pr.hx&&(p.history||'').trim()?`<h4>Past history</h4><div>${esc(tidy(p.history)).replace(/\n/g,'<br>')}</div>`:''}
@@ -720,13 +809,13 @@ function rxHTML(langOverride){
    ${pr.tests&&v.testsAdvised.trim()?`<h4>${H('htest')}</h4><div>${esc(tidy(v.testsAdvised))}</div>`:''}
    ${pr.refto&&(v.referTo||[]).length?`<h4>Referred to</h4><ul>${v.referTo.map(r=>`<li><b>${esc(r.name)}</b>${r.spec?' ('+esc(r.spec)+')':''}${r.note?' – '+esc(r.note):''}</li>`).join('')}</ul>`:''}
    ${pr.next&&v.followUp?`<h4>${H('hnext')}</h4><div><b>${dmy(v.followUp)}</b></div>`:''}
-   <div class="sig"><div></div><div class="r"><b>${esc(s.dr)}</b><div>${esc(s.reg)}</div></div></div>
+   ${sigBlock()}
    ${pr.links?linksHTML():''}
    ${pr.foot&&s.footer?`<div class="foot">${esc(s.footer)}</div>`:''}</div>`;
 }
 /* ---------- your website & app ---------- */
 const PAGES_URL='https://ssgsachin.github.io/Nephrorx/';
-const QR_LIB='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const QR_LIB=OWN?'vendor/qrcode.js':'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 function cleanUrl(u){u=(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;return /^https?:\/\/[^\s<>"']+$/i.test(u)?u:''}
 function myLinks(){const s=db.settings;return [['Website',cleanUrl(s.website)],['Our app',cleanUrl(s.appLink)],['Book appointment',cleanUrl(s.bookLink)]].filter(x=>x[1])}
 function qrData(text){try{if(!window.qrcode||!text)return '';const q=window.qrcode(0,'M');q.addData(text);q.make();return q.createDataURL(4,2)}catch(e){return ''}}
@@ -768,17 +857,17 @@ function importPatientsCSV(text){
     const phone=g(ci.phone).replace(/\D/g,'').slice(-10);
     if(phone&&db.patients.some(p=>(p.phone||'').replace(/\D/g,'').slice(-10)===phone)){dup++;return}
     const sx=g(ci.sex).toUpperCase().charAt(0);
-    db.patients.push({id:uid(),uhid:'NR-'+String(db.settings.nextNo++).padStart(5,'0'),name:name.slice(0,80),age:+(g(ci.age).replace(/\D/g,'').slice(0,3))||'',sex:['M','F','O'].includes(sx)?sx:'',phone,address:g(ci.addr).slice(0,120),ref:g(ci.ref)?{channel:'Other',name:g(ci.ref).slice(0,80)}:null,consent:null,createdAt:new Date().toISOString(),labs:{},imported:true});added++});
+    db.patients.push({id:uid(),uhid:'NR-'+String(db.settings.nextNo++).padStart(5,'0'),name:name.slice(0,80),age:+(g(ci.age).replace(/\D/g,'').slice(0,3))||'',sex:['M','F','O'].includes(sx)?sx:'',phone,address:g(ci.addr).slice(0,120),ref:g(ci.ref)?{channel:'Other',name:g(ci.ref).slice(0,80)}:null,consent:null,createdAt:new Date().toISOString(),labs:{},imported:true});markP(db.patients[db.patients.length-1].id);added++});
   save();renderList();
   return `Added ${added} patient${added===1?'':'s'}.`+(dup?` Skipped ${dup} already in the list (same mobile number).`:'')+(bad?` Skipped ${bad} row${bad===1?'':'s'} without a name.`:'')+(added?' Record consent when each of them next visits.':'');
 }
 function patientsCSV(){const q=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const last=pid=>(visitsOf(pid)[0]||{}).date||'';
-  return ['UHID,Name,Age,Sex,Phone,Address,Referred by,Consent date,Last visit'].concat(db.patients.filter(p=>!p.sample).map(p=>[p.uhid,p.name,p.age,p.sex,p.phone,p.address,p.ref?[p.ref.channel,p.ref.name].filter(Boolean).join(': '):'',p.consent?p.consent.slice(0,10):'',last(p.id)].map(q).join(','))).join('\r\n')}
+  return ['UHID,Name,Age,Sex,Phone,Address,Referred by,Consent date,Last visit'].concat(db.patients.filter(p=>!p.sample).map(p=>[p.uhid,p.name,ageAt(p,today()),p.sex,p.phone,p.address,p.ref?[p.ref.channel,p.ref.name].filter(Boolean).join(': '):'',p.consent?p.consent.slice(0,10):'',last(p.id)].map(q).join(','))).join('\r\n')}
 function offerFile(name,data,type,out){
-  if(!framed){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();out.textContent='Saved '+name+' to your downloads.'}
-  else if(dl){dl.save({filename:name,data}).then(()=>out.textContent='Saved '+name+'.',err=>out.textContent=err&&err.code==='declined'?'Not saved.':'Saving files is not available here.')}
-  else out.textContent='Saving files is not available here.'}
+  if(!framed){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();out.textContent='Saved '+name+' to your downloads.';return Promise.resolve(true)}
+  if(dl)return dl.save({filename:name,data}).then(()=>{out.textContent='Saved '+name+'.';return true},err=>{out.textContent=err&&err.code==='declined'?'Not saved.':'Saving files is not available here.';return false});
+  out.textContent='Saving files is not available here.';return Promise.resolve(false)}
 
 function waText(){
   const s=db.settings,p=P(cur.pid),v=curVisit();
@@ -834,30 +923,37 @@ function patientForm(p,note){
   openModal(`<h3>${p.id?'Edit patient':'New patient'}</h3>${note?`<div class="warn">${esc(note)}</div>`:''}
    <form id="pform" class="vit" style="grid-template-columns:1fr 1fr">
     <label class="f" style="grid-column:1/-1">Full name<input class="inp" id="pf_name" required autofocus value="${esc(p.name)}"></label>
-    <label class="f">Age (years)<input class="inp" id="pf_age" inputmode="numeric" required value="${esc(p.age)}"></label>
+    <label class="f">Age (years)<input class="inp" id="pf_age" inputmode="numeric" value="${esc(p.dob?ageAt(p,today()):p.age)}"></label>
+    <label class="f">Date of birth (optional)<input class="inp" type="date" id="pf_dob" value="${esc(p.dob||'')}"></label>
     <div class="f"><span class="hint">Sex</span><div class="seg" id="pf_sex">${['M','F','O'].map(x=>`<button type="button" data-sex="${x}" class="${p.sex===x?'on':''}">${x==='M'?'Male':x==='F'?'Female':'Other'}</button>`).join('')}</div></div>
     <label class="f">Mobile (WhatsApp)<input class="inp" id="pf_phone" inputmode="tel" value="${esc(p.phone)}" placeholder="10-digit number"></label>
     <label class="f">Area / address<input class="inp" id="pf_addr" value="${esc(p.address)}"></label>
+    <label class="f" style="grid-column:1/-1">Allergies<input class="inp" id="pf_alg" value="${esc(p.allergy||'')}" placeholder="e.g. Sulfa drugs, iodine contrast, or “No known allergy”"></label>
     <label class="f">Referred by<select class="inp" id="pf_refch"><option value="">Choose…</option>${REF_CH.map(c=>`<option${p.ref&&p.ref.channel===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
     <label class="f">Referring doctor / hospital / person<input class="inp" id="pf_refname" list="dl_referrers" value="${esc(p.ref&&p.ref.name||'')}" placeholder="e.g. Dr. A. Shah, Physician"></label>
     <datalist id="dl_referrers">${referrerNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <label style="grid-column:1/-1;display:flex;gap:8px;align-items:flex-start;font-size:14px"><input type="checkbox" id="pf_consent" style="width:20px;height:20px;margin-top:1px" ${p.consent?'checked':''}>
       <span>Patient agrees that the clinic keeps their health records digitally and sends prescriptions on WhatsApp.<br><span class="hint">Required under the DPDP Act. Ask the patient, then tick.</span></span></label>
     <div class="hint" id="pf_err" style="grid-column:1/-1;color:var(--hi)"></div>
-    <div class="mrow" style="grid-column:1/-1"><button type="button" class="btn" data-a="close">Cancel</button><button class="btn pri" type="submit">${p.id?'Save':'Save and start prescription'}</button></div>
+    <div class="mrow" style="grid-column:1/-1">${p.id?'<button type="button" class="btn danger" data-a="delPatient" style="margin-right:auto">Delete patient…</button>':''}<button type="button" class="btn" data-a="close">Cancel</button><button class="btn pri" type="submit">${p.id?'Save':'Save and start prescription'}</button></div>
    </form>`);
   let sex=p.sex;
+  $('#pf_dob').addEventListener('change',e=>{const d=e.target.value;if(validISO(d))$('#pf_age').value=ageAt({dob:d},today())});
   $('#pf_sex').addEventListener('click',e=>{const b=e.target.closest('[data-sex]');if(!b)return;sex=b.dataset.sex;$('#pf_sex').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
   $('#pform').addEventListener('submit',e=>{e.preventDefault();
-    const name=$('#pf_name').value.trim(),age=$('#pf_age').value.trim(),phone=$('#pf_phone').value.replace(/[^\d+]/g,'');
-    if(!name||!/^\d{1,3}$/.test(age)){$('#pf_err').textContent='Enter the name and the age in years.';return}
+    const dob=validISO($('#pf_dob').value)&&$('#pf_dob').value<=today()?$('#pf_dob').value:'';
+    const name=$('#pf_name').value.trim(),age=dob?String(ageAt({dob},today())):$('#pf_age').value.trim(),phone=$('#pf_phone').value.replace(/[^\d+]/g,'');
+    if(!name||!/^\d{1,3}$/.test(age)){$('#pf_err').textContent='Enter the name, and the age in years or the date of birth.';return}
     if(!sex){$('#pf_err').textContent='Choose male, female or other.';return}
     if(phone&&phone.replace(/\D/g,'').length<10){$('#pf_err').textContent='The mobile number needs 10 digits.';return}
     const consent=$('#pf_consent').checked?(p.consent||new Date().toISOString()):null;
     const rch=$('#pf_refch').value,rnm=$('#pf_refname').value.trim();const ref=(rch||rnm)?{channel:rch||(rnm?'Doctor':''),name:rnm}:null;
-    if(p.id){Object.assign(p,{name,age:+age,sex,phone,address:$('#pf_addr').value.trim(),consent,ref});save();closeModal();renderList();renderSheet();return}
-    const np={id:uid(),uhid:'NR-'+String(db.settings.nextNo++).padStart(5,'0'),name,age:+age,sex,phone,address:$('#pf_addr').value.trim(),consent,ref,createdAt:new Date().toISOString(),labs:{}};
-    db.patients.push(np);save();closeModal();$('#search').value='';openPatient(np.id);
+    const allergy=$('#pf_alg').value.trim();
+    if(!p.id){const dg=phone.replace(/\D/g,'').slice(-10);const dup=dg&&db.patients.find(x=>(x.phone||'').replace(/\D/g,'').slice(-10)===dg);
+      if(dup&&!e.target.dataset.dupOk){e.target.dataset.dupOk='1';$('#pf_err').innerHTML=`This mobile number is already registered to <b>${esc(dup.name)}</b> (${esc(dup.uhid)}). <button type="button" class="btn sm" data-a="openDup" data-id="${dup.id}">Open ${esc(dup.name)}</button> Or tap Save again to register a new patient with the same number, for example a family member.`;return}}
+    if(p.id){Object.assign(p,{name,age:+age,dob,sex,phone,address:$('#pf_addr').value.trim(),allergy,consent,ref});save();closeModal();renderList();renderSheet();return}
+    const np={id:uid(),uhid:'NR-'+String(db.settings.nextNo++).padStart(5,'0'),name,age:+age,dob,sex,phone,address:$('#pf_addr').value.trim(),allergy,consent,ref,createdAt:new Date().toISOString(),labs:{}};
+    db.patients.push(np);markP(np.id);save();closeModal();$('#search').value='';openPatient(np.id);
   });
 }
 function settingsForm(){
@@ -865,6 +961,14 @@ function settingsForm(){
   openModal(`<h3>Clinic settings</h3><p class="hint">These print on the letterhead of every prescription.</p>
    ${F('dr','Doctor name')}${F('quals','Qualifications')}${F('reg','Registration number (as printed)')}${F('clinic','Clinic name')}${F('address','Clinic address')}${F('phone','Clinic phone')}${F('timings','Clinic timings')}
    <label class="f">Footer note<textarea class="inp" id="s_footer">${esc(s.footer)}</textarea></label>
+   <h3 style="font-size:16px;margin-top:6px">Signature &amp; logo</h3>
+   <p class="hint">Sign on white paper and take a photo; the white background is removed automatically. Untick “Signature image” in What to print to leave it off.</p>
+   <div class="row"><label class="btn" for="sig_in">Upload signature</label><input type="file" id="sig_in" accept="image/*" hidden><span id="sigprev">${imgOK(s.sigImg)?`<img src="${s.sigImg}" alt="Signature" style="max-height:44px;vertical-align:middle;background:#fff;padding:2px"> <button class="x" data-a="sigDel">remove</button>`:''}</span></div>
+   <div class="row"><label class="btn" for="logo_in">Upload clinic logo</label><input type="file" id="logo_in" accept="image/*" hidden><span id="logoprev">${imgOK(s.logoImg)?`<img src="${s.logoImg}" alt="Logo" style="max-height:44px;vertical-align:middle"> <button class="x" data-a="logoDel">remove</button>`:''}</span></div>
+   <p class="hint" id="img_st" role="status"></p>
+   <h3 style="font-size:16px;margin-top:6px">Fees</h3>
+   <div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:6px">New patient ₹<input class="inp" id="s_feeNew" inputmode="numeric" style="width:110px" value="${esc(s.feeNew||'')}"></label>
+     <label class="f" style="flex-direction:row;align-items:center;gap:6px">Follow-up ₹<input class="inp" id="s_feeFollow" inputmode="numeric" style="width:110px" value="${esc(s.feeFollow||'')}"></label></div>
    <h3 style="font-size:16px;margin-top:6px">Prescription</h3>
    <label class="f">Usual language for patients (you can change it per patient in the preview)<select class="inp" id="s_defaultLang">${Object.entries(LANGS).map(([k,n])=>`<option value="${k}"${k===(s.defaultLang||'en')?' selected':''}>${k==='en'?n:'English + '+n}</option>`).join('')}</select></label>
    <label class="chk"><input type="checkbox" id="s_autoRepeat" ${s.autoRepeat!==false?'checked':''}>At a follow-up visit, have the last visit’s medicines, diagnosis and advice ready</label>
@@ -895,19 +999,28 @@ function settingsForm(){
    ${Object.keys(FIELD_NAME).filter(f=>(phr().pins[f]||[]).length).map(f=>`<div><b>${FIELD_NAME[f]}</b><ul style="margin:4px 0;padding-left:18px">${phr().pins[f].map((t,i)=>`<li>${esc(t)} <button class="x" data-a="unpin" data-fl="${f}" data-i="${i}">remove</button></li>`).join('')}</ul></div>`).join('')||'<p class="hint">No saved templates yet.</p>'}
    <div class="row"><button class="btn sm" data-a="forgetLearned">Clear learned words</button></div>
    <hr style="border:0;border-top:1px solid var(--line);width:100%">
+   <h3 style="font-size:16px">App lock</h3>
+   <p class="hint">A 4-digit PIN keeps the app closed when the iPad is left on the desk. It is a privacy screen: the iPad’s own passcode is what protects the stored data, so keep that on too.</p>
+   <div class="row"><input class="inp" id="pin_a" type="password" inputmode="numeric" maxlength="4" placeholder="New PIN" style="width:120px" autocomplete="off"><input class="inp" id="pin_b" type="password" inputmode="numeric" maxlength="4" placeholder="Repeat PIN" style="width:120px" autocomplete="off">
+     <label class="f" style="flex-direction:row;align-items:center;gap:6px">Lock after<select class="inp" id="pin_idle" style="width:auto">${[2,5,10,15,30].map(n=>`<option${(+s.pinIdle||5)===n?' selected':''}>${n}</option>`).join('')}</select>min</label>
+     <button class="btn sm" data-a="pinSet">${s.pinHash?'Change PIN':'Set PIN'}</button>${s.pinHash?'<button class="btn sm ghost" data-a="pinOff">Remove PIN</button>':''}</div>
+   <p class="hint" id="pin_st" role="status">${s.pinHash?'A PIN is set.':''}</p>
+   <hr style="border:0;border-top:1px solid var(--line);width:100%">
    <h3 style="font-size:16px">Backup</h3>
-   <p class="hint">All records and photos live in this browser on this device. Make a backup copy every week; it includes the photos.</p>
-   <div class="row"><button class="btn" data-a="export">Make a backup copy</button>
+   <p class="hint">Records and photos are saved on this iPad. Back up records every week (a small file) and photos once a month (a larger file). ${esc(backupText())}</p>
+   <div class="row"><button class="btn pri" data-a="exportRec">Back up records</button><button class="btn" data-a="exportPh">Back up photos</button>
     <label class="btn" for="imp">Restore from a backup file</label><input type="file" id="imp" accept=".json,application/json" hidden></div>
    <div id="bk"></div>
    ${db.patients.some(p=>p.sample)?'<div class="row"><button class="btn" data-a="delSample">Remove the sample patient</button></div>':''}`);
+  $('#sig_in').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{db.settings.sigImg=await sigFromFile(f);save();$('#sigprev').innerHTML=`<img src="${db.settings.sigImg}" alt="Signature" style="max-height:44px;vertical-align:middle;background:#fff;padding:2px"> <button class="x" data-a="sigDel">remove</button>`;$('#img_st').textContent='Signature saved.'}catch(err){$('#img_st').textContent='No signature was found in that photo. Use dark ink on plain white paper.'}});
+  $('#logo_in').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{db.settings.logoImg=await logoFromFile(f);save();$('#logoprev').innerHTML=`<img src="${db.settings.logoImg}" alt="Logo" style="max-height:44px;vertical-align:middle"> <button class="x" data-a="logoDel">remove</button>`;$('#img_st').textContent='Logo saved.'}catch(err){$('#img_st').textContent='That file could not be read as a picture.'}});
   $('#imp_csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#csv_st').textContent=importPatientsCSV(String(r.result))};r.readAsText(f);e.target.value=''});
-  $('#imp').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=JSON.parse(r.result);if(!d.patients||!d.visits||!d.settings)throw 0;const files=d.files;delete d.files;db=d;['phr','pins','drugUse','trans'].forEach(k=>{db.settings[k]=db.settings[k]||{}});save();await restoreFiles(files);closeModal();cur={pid:null,vid:null,draft:null};renderList();renderEmpty()}catch(err){$('#bk').innerHTML='<div class="warn">That file is not a NephroRx backup.</div>'}};r.readAsText(f)});
+  $('#imp').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#bk').textContent='Reading the backup…';const r=new FileReader();r.onload=()=>previewRestore(String(r.result));r.readAsText(f)});
 }
 /* ---------- PDF (A4) for WhatsApp / share sheet ---------- */
 let dl=null;
 try{if(framed&&window.claude&&window.claude.use)window.claude.use('downloads').then(x=>{dl=x},()=>{})}catch(e){}
-const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+const LIBS=OWN?['vendor/html2canvas.min.js','vendor/jspdf.umd.min.js']:['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 let libP=null,lastPdf=null;
 function loadLibs(){if(window.html2canvas&&window.jspdf)return Promise.resolve();if(libP)return libP;
   libP=Promise.all(LIBS.map(src=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc)}))).catch(e=>{libP=null;throw e});return libP}
@@ -946,10 +1059,10 @@ async function makePdf(html){
   }finally{host.remove()}
 }
 function pdfName(){const p=P(cur.pid),v=curVisit();return `Rx_${p.name.replace(/[^A-Za-z0-9]+/g,'_')}_${dmy(v.date).replace(/\//g,'-')}.pdf`}
-async function pdfFlow(kind,purpose){const lab=kind==='lab',pr=purpose==='print';
-  openModal(`<h3>${pr?(lab?'Print lab report':'Print prescription'):lab?'Lab report PDF':'Prescription PDF'}</h3><p id="pdf_st">Making the A4 PDF…</p><div class="row" id="pdf_act"></div><div class="mrow"><button class="btn" data-a="close">Close</button></div>`);
+async function pdfFlow(kind,purpose){const lab=kind==='lab',rc=kind==='receipt',pr=purpose==='print';const what=lab?'lab report':rc?'receipt':'prescription';
+  openModal(`<h3>${pr?'Print '+what:what[0].toUpperCase()+what.slice(1)+' PDF'}</h3><p id="pdf_st">Making the A4 PDF…</p><div class="row" id="pdf_act"></div><div class="mrow"><button class="btn" data-a="close">Close</button></div>`);
   try{
-    const blob=await makePdf(lab?labHTML():rxHTML());lastPdf={blob,name:lab?pdfName().replace(/^Rx_/,'Labs_'):pdfName()};
+    const blob=await makePdf(lab?labHTML():rc?receiptHTML():rxHTML());lastPdf={blob,name:lab?pdfName().replace(/^Rx_/,'Labs_'):rc?pdfName().replace(/^Rx_/,'Receipt_'):pdfName()};
     if(!$('#pdf_st'))return;
     const file=typeof File==='function'?new File([blob],lastPdf.name,{type:'application/pdf'}):null;
     const canShare=!framed&&file&&navigator.canShare&&navigator.canShare({files:[file]});
@@ -959,7 +1072,7 @@ async function pdfFlow(kind,purpose){const lab=kind==='lab',pr=purpose==='print'
       :`<button class="btn pri" data-a="pdfShare">Share or save the PDF</button><span class="hint">In the share sheet, choose WhatsApp and then the patient.</span>`;
     else if(!framed){const u=URL.createObjectURL(blob);$('#pdf_act').innerHTML=pr?`<a class="btn pri" href="${u}" target="_blank" rel="noopener">Open the PDF to print</a><span class="hint">Then use the share or print button of the PDF viewer.</span>`:`<a class="btn pri" href="${u}" download="${esc(lastPdf.name)}">Download the PDF</a><span class="hint">Then attach it in the patient’s WhatsApp chat.</span>`}
     else $('#pdf_act').innerHTML='<span class="hint">Saving files is not available in this view. Open the app in Safari or the Claude app.</span>';
-  }catch(e){if($('#pdf_st'))$('#pdf_st').textContent='The PDF could not be made. Check the internet connection and try again.'}
+  }catch(e){if($('#pdf_st'))$('#pdf_st').textContent=OWN?'The PDF could not be made. Close and reopen the app once while connected to the internet, then try again.':'The PDF could not be made. Check the internet connection and try again.'}
 }
 async function sharePdf(){
   if(!lastPdf)return;const st=$('#pdf_st');
@@ -1148,6 +1261,28 @@ async function viewFile(id){const f=await FDB.get(id);if(!f)return;const u=URL.c
     <label class="f">Date<input class="inp" type="date" id="fv_date" value="${esc(f.date)}"></label>
     <label class="f" style="grid-column:1/-1">Note (e.g. “Right kidney 9.1 cm, raised echogenicity”)<input class="inp" id="fv_cap" value="${esc(f.caption)}"></label></div>
    <div class="mrow"><button class="btn" data-a="delFile" data-id="${f.id}">Delete</button>${ai&&aiImg?`<button class="btn" data-a="fileAI" data-id="${f.id}">Read values with AI</button>`:''}<button class="btn" data-a="close">Close</button><button class="btn pri" data-a="saveFile" data-id="${f.id}">Save</button></div>`,true)}
+function daysSince(iso){return iso?Math.max(0,Math.floor((new Date(today()+'T00:00:00')-new Date(iso.slice(0,10)+'T00:00:00'))/864e5)):null}
+function backupDue(){if(!db||!db.patients.some(p=>!p.sample))return false;const d=daysSince(db.settings.lastBackup);return d==null||d>=7}
+function backupPill(){const el=$('#bkpill');if(!el||!db)return;const d=daysSince(db.settings.lastBackup);el.hidden=!backupDue();el.textContent=d==null?'Backup needed':`Backup due · ${d} days`}
+function backupText(){const d=daysSince(db.settings.lastBackup),q=daysSince(db.settings.lastPhotoBackup);
+  return (d==null?'No records backup made yet.':`Last records backup: ${dmy(db.settings.lastBackup.slice(0,10))} (${d===0?'today':d+' day'+(d>1?'s':'')+' ago'}).`)+' '+(q==null?'':`Last photos backup: ${dmy(db.settings.lastPhotoBackup.slice(0,10))}.`)}
+async function backupRecords(out){out.textContent='Preparing the records backup…';await flush();
+  const json=JSON.stringify(Object.assign({},db,{kind:'records',exportedAt:new Date().toISOString()}));
+  if(await offerFile('nephrorx-records-'+today()+'.json',json,'application/json',out)){db.settings.lastBackup=new Date().toISOString();save();backupPill()}}
+async function backupPhotos(out){out.textContent='Preparing the photos backup…';const files=[];try{for(const f of await FDB.all())files.push(Object.assign({},f,{blob:await blobToDataURL(f.blob)}))}catch(e){}
+  if(!files.length){out.textContent='There are no photos to back up.';return}
+  if(await offerFile('nephrorx-photos-'+today()+'.json',JSON.stringify({kind:'photos',exportedAt:new Date().toISOString(),files}),'application/json',out)){db.settings.lastPhotoBackup=new Date().toISOString();save()}}
+let pendingRestore=null;
+function previewRestore(text){const bk=$('#bk');let d;try{d=JSON.parse(text)}catch(e){bk.innerHTML='<div class="warn">That file is not a NephroRx backup.</div>';return}
+  const when=d.exportedAt?dmy(d.exportedAt.slice(0,10)):'an unknown date',nf=(d.files||[]).length;pendingRestore=d;
+  if(d.patients&&d.visits&&d.settings){const real=db.patients.filter(p=>!p.sample).length;
+    bk.innerHTML=`<div class="warn">This backup is from <b>${when}</b>: ${d.patients.length} patients, ${d.visits.length} visits${nf?`, ${nf} photos`:''}.
+      Restoring <b>replaces all ${real} patients now on this iPad</b> with the backup.</div><div class="row" style="margin-top:6px"><button class="btn pri" data-a="restoreGo">Replace with this backup</button><button class="btn" data-a="restoreNo">Cancel</button></div>`}
+  else if(nf){bk.innerHTML=`<div class="warn">This photo backup from <b>${when}</b> has ${nf} photos. They are added; photos already here stay.</div><div class="row" style="margin-top:6px"><button class="btn pri" data-a="restorePh">Add these photos</button><button class="btn" data-a="restoreNo">Cancel</button></div>`}
+  else{pendingRestore=null;bk.innerHTML='<div class="warn">That file is not a NephroRx backup.</div>'}}
+async function doRestore(){const d=pendingRestore;pendingRestore=null;if(!d)return;const files=d.files;['files','kind','exportedAt'].forEach(k=>delete d[k]);
+  db=d;prepDb();markAll();await flush();const n=await restoreFiles(files);closeModal();cur={pid:null,vid:null,draft:null};renderList();renderEmpty();backupPill();
+  setStatus(`Restored ${db.patients.length} patients${n?` and ${n} photos`:''}`)}
 async function doBackup(out){const files=[];try{for(const f of await FDB.all())files.push(Object.assign({},f,{blob:await blobToDataURL(f.blob)}))}catch(e){}
   const json=JSON.stringify(Object.assign({},db,{files}));offerFile('nephrorx-backup-'+today()+'.json',json,'application/json',out)}
 function dataURLToBlobSync(u){const m=String(u).match(/^data:([^;,]*)(;base64)?,(.*)$/);if(!m)return null;const bin=m[2]?atob(m[3]):decodeURIComponent(m[3]);
@@ -1165,9 +1300,129 @@ async function translateAdvice(){const p=P(cur.pid),v=curVisit(),lang=rxLang(p);
     const b=$('#paperbox');if(b)b.innerHTML=rxHTML();showTrBox();setStatus('Translated. Please check it with someone who reads the language.')}
   catch(e){if($('#tr_st'))$('#tr_st').textContent=aiErr(e)}}
 
+/* ---------- Today screen ---------- */
+function waNum(ph){let d=String(ph||'').replace(/\D/g,'');if(d.length===10)d='91'+d;return d}
+function remindText(p,f,missed){const s=db.settings;return missed
+  ?`Namaste ${p.name}, this is ${s.clinic}. Your follow-up visit with ${s.dr} was due on ${dmy(f)}. Please call us to book a visit and bring your latest reports. ${s.phone}`
+  :`Namaste ${p.name}, this is a reminder from ${s.clinic}: your follow-up visit with ${s.dr} is due on ${dmy(f)}. Please bring your latest reports. ${s.phone}`}
+function latestVisits(){const L=new Map();vIndex().forEach((a,pid)=>{let m=null;a.forEach(v=>{if(!m||v.date>m.date||(v.date===m.date&&(v.updatedAt||'')>(m.updatedAt||'')))m=v});L.set(pid,m)});return L}
+function money(n){return '₹'+(Math.round(+n||0)).toLocaleString('en-IN')}
+function homeHTML(withBack){const t=today(),s=db.settings;const L=latestVisits();
+  const seen=db.visits.filter(v=>v.date===t).map(v=>[P(v.patientId),v]).filter(x=>x[0]);
+  const due=[],missed=[],soon=[];db.patients.forEach(p=>{const v=L.get(p.id);if(!v||!v.followUp||p.sample)return;const f=v.followUp;
+    if(f===t)due.push([p,v]);else if(f<t&&f>=addDays(t,-90))missed.push([p,v]);else if(f>t&&f<=addDays(t,7))soon.push([p,v])});
+  missed.sort((a,b)=>b[1].followUp.localeCompare(a[1].followUp));soon.sort((a,b)=>a[1].followUp.localeCompare(b[1].followUp));
+  const paid=seen.filter(x=>x[1].bill&&x[1].bill.mode&&x[1].bill.mode!=='Waived');const by={};paid.forEach(([,v])=>{by[v.bill.mode]=(by[v.bill.mode]||0)+(+v.bill.fee||0)});
+  const tot=paid.reduce((a,[,v])=>a+(+v.bill.fee||0),0),unpaid=seen.filter(x=>!(x[1].bill&&x[1].bill.mode)).length;
+  const mon=t.slice(0,7);const month=db.visits.filter(v=>v.date.slice(0,7)===mon&&v.bill&&v.bill.mode&&v.bill.mode!=='Waived').reduce((a,v)=>a+(+v.bill.fee||0),0);
+  const row=(p,extra,remind)=>`<div class="trow"><button class="lnk" data-a="openP" data-id="${p.id}"><b>${esc(p.name)}</b> <span class="hint">${esc(p.uhid)} · ${esc(p.phone)}</span></button><span class="hint">${extra}</span>${remind&&p.phone?`<a class="btn sm" href="https://wa.me/${waNum(p.phone)}?text=${encodeURIComponent(remind)}" target="_blank" rel="noopener">WhatsApp reminder</a>`:''}</div>`;
+  const list=(arr,fn,empty)=>arr.length?arr.map(fn).join(''):`<p class="hint">${empty}</p>`;
+  const real=db.patients.some(p=>!p.sample);
+  return `<div class="sheet home">${withBack?'<button class="btn sm back" data-a="back" style="align-self:flex-start">← Patients</button>':''}
+   <div class="row" style="align-items:baseline"><h1 style="font-size:26px">Today</h1><span class="hint">${new Date(t+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span>
+     <span style="flex:1"></span><button class="btn pri" data-a="newPatient">+ New patient</button></div>
+   ${lostRecords?'<div class="warn"><b>Your records were not found on this iPad.</b> The iPad may have cleared the app’s storage. Open Clinic settings and restore your latest records backup.</div>':''}
+   ${!storageOK?'<div class="warn">This browser is blocking storage, so changes will be lost when you close the page.</div>':''}
+   ${backupDue()?`<div class="warn row"><span style="flex:1">${esc(backupText())} Make a records backup now; it takes a few seconds.</span><button class="btn sm" data-a="settings">Back up</button></div>`:''}
+   <div class="stats"><div class="stat"><b>${seen.length}</b><span>seen today</span></div><div class="stat"><b>${due.length}</b><span>follow-ups due today</span></div>
+     <div class="stat"><b>${missed.length}</b><span>missed follow-ups (90 days)</span></div><div class="stat"><b>${money(tot)}</b><span>collected today${unpaid?` · ${unpaid} not paid`:''}</span></div></div>
+   <section class="card"><h2>Seen today</h2>${list(seen,([p,v])=>row(p,(v.diagnosis.slice(0,2).map(esc).join(', ')||'')+(v.bill&&v.bill.mode?` · ${v.bill.mode==='Waived'?'no charge':money(v.bill.fee)+' '+esc(v.bill.mode)}`:' · not paid'),''),'Nobody yet.')}</section>
+   <section class="card"><h2>Follow-ups due today</h2>${list(due,([p,v])=>row(p,'last visit '+dmy(v.date),remindText(p,v.followUp)),'None due today.')}</section>
+   <section class="card"><h2>Missed follow-ups</h2><p class="hint" style="margin-top:-4px">Patients whose follow-up date passed in the last 90 days without a new visit.</p>${list(missed,([p,v])=>row(p,'was due '+dmy(v.followUp),remindText(p,v.followUp,true)),'None. Everyone came back on time.')}</section>
+   <section class="card"><h2>Coming up in the next 7 days</h2>${list(soon,([p,v])=>row(p,'due '+dmy(v.followUp),remindText(p,v.followUp)),'None.')}</section>
+   <section class="card"><h2>Collection</h2><p>Today: <b>${money(tot)}</b>${Object.keys(by).length?' · '+Object.entries(by).map(([m,a])=>`${esc(m)} ${money(a)}`).join(' · '):''}${unpaid?` · ${unpaid} visit${unpaid>1?'s':''} not marked paid`:''}</p><p>This month: <b>${money(month)}</b></p></section>
+   ${real?'':`<section class="card"><h2>Getting started</h2><ol class="hint" style="margin:0;padding-left:20px"><li>Open Clinic settings and enter your details, fees, signature and logo.</li><li>Register a patient with “New patient”.</li><li>Enter reports, medicines and advice, then preview and print or send on WhatsApp.</li></ol>
+     <div class="row" style="margin-top:8px"><button class="btn" data-a="openP" data-id="${db.patients[0]?db.patients[0].id:''}">Open the sample patient</button></div></section>`}
+  </div>`}
+function showToday(){cur.pid=null;renderList();$('#layout').classList.add('has-p');$('#main').innerHTML=homeHTML(true)}
+/* ---------- fees, receipts ---------- */
+function defaultFee(v){const s=db.settings;const prior=visitsOf(cur.pid).some(x=>x.id!==v.id&&x.date<=v.date);return +(prior?(s.feeFollow||s.feeNew):s.feeNew)||0}
+function renderBill(){const box=$('#billbox');if(!box)return;const v=curVisit();const b=v.bill||{};
+  box.innerHTML=`<div class="row"><label class="f" style="flex-direction:row;align-items:center;gap:6px">Fee ₹<input class="inp" id="b_fee" inputmode="numeric" style="width:120px" value="${b.fee!=null?esc(b.fee):''}" placeholder="${defaultFee(v)||''}"></label>
+   ${b.mode?`<span class="tag paid">${b.mode==='Waived'?'NO CHARGE':'PAID · '+esc(b.mode)}${b.no?' · '+esc(b.no):''}</span>${b.mode!=='Waived'?'<button class="btn sm" data-a="receipt">Receipt</button>':''}<button class="btn sm ghost" data-a="unpay">Undo</button>`
+     :`<span class="hint">Mark paid:</span>${['Cash','UPI','Card'].map(m=>`<button class="btn sm" data-a="pay" data-m="${m}">${m}</button>`).join('')}<button class="btn sm ghost" data-a="pay" data-m="Waived">No charge</button>`}</div>`}
+function receiptHTML(){const s=db.settings,p=P(cur.pid),v=curVisit(),b=v.bill||{};
+  return `<div class="paper" style="${paperPad()}">${printOpts().lh?letterhead():''}
+   <h4 style="font-size:15px;margin-top:14px">Receipt</h4>
+   <div class="pt"><span><b>Receipt No.:</b> ${esc(b.no||'')}</span><span><b>Date:</b> ${dmy((b.at||'').slice(0,10)||v.date)}</span></div>
+   <div class="pt"><span><b>Received from:</b> ${esc(p.name)}</span><span><b>UHID:</b> ${esc(p.uhid)}</span><span><b>Phone:</b> ${esc(p.phone)}</span></div>
+   <table style="margin-top:10px"><thead><tr><th>Description</th><th style="text-align:right">Amount</th></tr></thead>
+   <tbody><tr><td>Consultation (${dmy(v.date)})</td><td style="text-align:right">${money(b.fee)}</td></tr><tr><td><b>Total</b></td><td style="text-align:right"><b>${money(b.fee)}</b></td></tr></tbody></table>
+   <p style="margin-top:8px">Paid by ${esc(b.mode||'')}. Received with thanks.</p>
+   ${sigBlock()}</div>`}
+
+/* ---------- signature and clinic logo ---------- */
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const i=new Image();i.onload=()=>{res(i);URL.revokeObjectURL(u)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'))};i.src=u})}
+async function sigFromFile(file){const i=await loadImg(file);const k=Math.min(1,700/i.naturalWidth);const w=Math.max(1,Math.round(i.naturalWidth*k)),h=Math.max(1,Math.round(i.naturalHeight*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(i,0,0,w,h);const d=x.getImageData(0,0,w,h),a=d.data;
+  let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const o=(y*w+xx)*4,l=0.3*a[o]+0.59*a[o+1]+0.11*a[o+2];
+    if(l>165){a[o+3]=0}else{a[o+3]=255;const dk=Math.round(l*0.5);a[o]=a[o+1]=Math.min(a[o],dk+20);a[o+2]=Math.min(255,a[o+2]);if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}}
+  if(x1<0)throw new Error('blank');x.putImageData(d,0,0);const m=6;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w-1,x1+m);y1=Math.min(h-1,y1+m);
+  const c2=document.createElement('canvas');c2.width=x1-x0+1;c2.height=y1-y0+1;c2.getContext('2d').drawImage(c,x0,y0,c2.width,c2.height,0,0,c2.width,c2.height);return c2.toDataURL('image/png')}
+async function logoFromFile(file){const i=await loadImg(file);const k=Math.min(1,400/Math.max(i.naturalWidth,i.naturalHeight));const c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/png')}
+const imgOK=u=>/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(String(u||''));
+function sigBlock(){const s=db.settings;const img=printOpts().sign&&imgOK(s.sigImg)?`<img class="sigimg" src="${s.sigImg}" alt="Signature">`:'';
+  return `<div class="sig"><div></div><div class="sigwrap">${img}<div class="r"><b>${esc(s.dr)}</b><div>${esc(s.reg)}</div></div></div></div>`}
+/* ---------- vitals graphs (BP, weight, pulse, sugar) from visits ---------- */
+const VITALS=[{k:'v_bp',l:'Blood pressure',u:'mmHg'},{k:'v_wt',l:'Weight',u:'kg'},{k:'v_pulse',l:'Pulse',u:'/min',lo:60,hi:100},{k:'v_rbs',l:'Random blood sugar',u:'mg/dL'}];
+function vitalSeries(p,k){const vs=visitsOf(p.id).slice().reverse();const out=[];
+  vs.forEach(v=>{const x=v.vitals||{};if(k==='v_bp'){const m=String(x.bp||'').match(/(\d{2,3})\s*\/\s*(\d{2,3})/);if(m)out.push({d:v.date,v:+m[1],v2:+m[2],raw:m[1]+'/'+m[2]})}
+    else{const raw=x[k.slice(2)];const n=parseFloat(raw);if(!isNaN(n))out.push({d:v.date,v:n,raw:String(raw)})}});return out}
+function vchartSVG(p,t,opt){opt=opt||{};const C=opt.paper?Object.assign({},CH_PAPER,{s2:'#2a7f78'}):Object.assign({},CH_SCREEN,{s2:'var(--s2)'});
+  const S=vitalSeries(p,t.k);if(!S.length)return '';const bp=t.k==='v_bp';
+  const W=320,Hh=140,ml=36,mr=bp?62:14,mt=10,mb=22,pw=W-ml-mr,ph=Hh-mt-mb;
+  const vals=S.flatMap(x=>bp?[x.v,x.v2]:[x.v]);const dry=t.k==='v_wt'&&p.renal&&p.renal.type==='hd'&&parseFloat(p.renal.hd&&p.renal.hd.dryWt);
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(dry){lo=Math.min(lo,dry);hi=Math.max(hi,dry)}if(t.lo!=null&&t.lo>=lo-30)lo=Math.min(lo,t.lo);if(t.hi!=null&&t.hi<=hi+30)hi=Math.max(hi,t.hi);
+  const ticks=niceTicks(lo,hi,3);const y0=ticks[0],y1=ticks[ticks.length-1];
+  const ts=S.map(x=>new Date(x.d+'T00:00:00').getTime());const t0=ts[0],t1=ts[ts.length-1];
+  const X=tm=>ml+(t1===t0?pw/2:(tm-t0)/(t1-t0)*pw);const Y=v=>mt+ph-(v-y0)/((y1-y0)||1)*ph;let g='';
+  if(t.lo!=null&&t.hi!=null){const top=Y(Math.min(t.hi,y1)),bot=Y(Math.max(t.lo,y0));if(bot>top)g+=`<rect x="${ml}" y="${top.toFixed(1)}" width="${pw}" height="${(bot-top).toFixed(1)}" style="fill:${C.band}"/>`}
+  ticks.forEach(v=>{const y=Y(v).toFixed(1);g+=`<line x1="${ml}" x2="${ml+pw}" y1="${y}" y2="${y}" style="stroke:${C.grid};stroke-width:1"/><text x="${ml-6}" y="${y}" dy="3.5" text-anchor="end" style="fill:${C.muted};font-size:10px;font-family:inherit">${fmtN(v)}</text>`});
+  if(dry){const y=Y(dry).toFixed(1);g+=`<line x1="${ml}" x2="${ml+pw}" y1="${y}" y2="${y}" style="stroke:${C.muted};stroke-width:1;stroke-dasharray:4 3"/><text x="${ml+pw}" y="${y}" dy="-3" text-anchor="end" style="fill:${C.muted};font-size:10px;font-family:inherit">dry weight ${fmtN(dry)}</text>`}
+  [0,S.length-1].filter((v,i,a)=>a.indexOf(v)===i).forEach(i=>{g+=`<text x="${X(ts[i]).toFixed(1)}" y="${Hh-6}" text-anchor="${S.length===1?'middle':i===0?'start':'end'}" style="fill:${C.muted};font-size:10px;font-family:inherit">${dmy(S[i].d,1)}</text>`});
+  const line=(key,col,name)=>{if(S.length>1)g+=`<path d="${S.map((x,i)=>(i?'L':'M')+X(ts[i]).toFixed(1)+' '+Y(x[key]).toFixed(1)).join(' ')}" style="fill:none;stroke:${col};stroke-width:2;stroke-linejoin:round;stroke-linecap:round"/>`;
+    S.forEach((x,i)=>{const cx=X(ts[i]).toFixed(1),cy=Y(x[key]).toFixed(1);g+=`<circle cx="${cx}" cy="${cy}" r="4.5" style="fill:${col};stroke:${C.surf};stroke-width:2"/>`;
+      if(!opt.paper)g+=`<circle class="hit" cx="${cx}" cy="${cy}" r="16" style="fill:transparent;cursor:pointer" data-tip="${esc(dmy(x.d)+': '+(bp?x.raw:x.raw+' '+t.u))}"/>`});
+    if(name){const l=S[S.length-1];g+=`<text x="${(X(ts[S.length-1])+8).toFixed(1)}" y="${Y(l[key]).toFixed(1)}" dy="3.5" style="fill:${C.muted};font-size:10px;font-family:inherit">${name}</text>`}};
+  line('v',C.line,bp?'systolic':'');if(bp)line('v2',C.s2,'diastolic');
+  return `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="${esc(t.l)}: ${S.map(x=>dmy(x.d,1)+' '+x.raw).join(', ')}" style="display:block;overflow:visible">${g}</svg>`}
+function vchartHead(p,t){const S=vitalSeries(p,t.k);const l=S[S.length-1];return `<b>${esc(t.l)}</b> <span class="hint">${esc(t.u)}${t.k==='v_bp'?' · <span class="key" style="color:var(--accent)">●</span> systolic <span class="key" style="color:var(--s2)">●</span> diastolic':''}</span><span class="last">${esc(l.raw)}</span>`}
+/* ---------- dialysis and transplant profile ---------- */
+const RENAL_T={none:'Not on dialysis / no transplant',hd:'Haemodialysis',pd:'Peritoneal dialysis',tx:'Kidney transplant'};
+const RENAL_F={hd:[['since','On dialysis since','date'],['perWeek','Sessions per week','sel:1,2,3,4'],['unit','Dialysis unit',''],['access','Access','sel:AV fistula,AV graft,Tunnelled catheter,Temporary catheter'],['site','Access site','text:e.g. left forearm'],['dryWt','Dry weight (kg)','num'],['esa','EPO / ESA dose','text:e.g. 4000 IU twice weekly'],['hepb','Hepatitis B status','text:e.g. vaccinated, anti-HBs 120']],
+  pd:[['since','On PD since','date'],['mode','Type','sel:CAPD,APD'],['exch','Exchanges / prescription','text:e.g. 3 × 2 L 1.5%'],['perit','Last peritonitis','date']],
+  tx:[['date','Transplant date','date'],['donor','Donor','sel:Living related,Living unrelated,Deceased'],['rel','Donor relation','text:e.g. mother'],['centre','Transplant centre',''],['baseCr','Baseline creatinine (mg/dL)','num'],['tacTarget','Tacrolimus target (ng/mL)','text:e.g. 5–7'],['notes','Other notes','text:e.g. CMV D+/R+, valganciclovir till 3 months']]};
+function renalSummary(p){const r=p.renal;if(!r||!r.type||r.type==='none')return '';const x=r[r.type]||{};
+  if(r.type==='hd')return ['Haemodialysis'+(x.perWeek?` ${x.perWeek}×/week`:''),x.since?'since '+dmy(x.since):'',[x.access,x.site].filter(Boolean).join(' '),x.dryWt?`dry weight ${x.dryWt} kg`:'',x.unit].filter(Boolean).join(' · ');
+  if(r.type==='pd')return ['Peritoneal dialysis'+(x.mode?` (${x.mode})`:''),x.since?'since '+dmy(x.since):'',x.exch].filter(Boolean).join(' · ');
+  return ['Kidney transplant'+(x.date?' '+dmy(x.date):''),[x.donor,x.rel?'('+x.rel+')':''].filter(Boolean).join(' '),x.centre,x.baseCr?`baseline creatinine ${x.baseCr}`:'',x.tacTarget?`tacrolimus target ${x.tacTarget}`:''].filter(Boolean).join(' · ')}
+function renalHTML(p){const r=p.renal||{type:'none'};const x=r[r.type]||{};
+  return `<label class="f" style="max-width:340px">Status<select class="inp" data-rp="type">${Object.entries(RENAL_T).map(([k,l])=>`<option value="${k}"${(r.type||'none')===k?' selected':''}>${l}</option>`).join('')}</select></label>
+   ${RENAL_F[r.type]?`<div class="vit" style="margin-top:10px">${RENAL_F[r.type].map(([k,l,kind])=>{const val=esc(x[k]||'');
+     if(kind==='date')return `<label class="f">${l}<input class="inp" type="date" data-rp="${r.type}.${k}" value="${val}"></label>`;
+     if(kind.startsWith('sel:'))return `<label class="f">${l}<select class="inp" data-rp="${r.type}.${k}"><option value="">Choose…</option>${kind.slice(4).split(',').map(o=>`<option${x[k]===o?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
+     return `<label class="f">${l}<input class="inp"${kind==='num'?' inputmode="decimal"':''} data-rp="${r.type}.${k}" value="${val}" placeholder="${esc(kind.startsWith('text:')?kind.slice(5):'')}"></label>`}).join('')}</div>`:''}`}
+/* ---------- PIN lock (a privacy screen; the iPad passcode protects the stored data) ---------- */
+async function pinHash(pin){const s=db.settings.pinSalt||'';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h=0;for(const c of s+':'+pin)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}}
+let locked=false,lastAct=Date.now(),hiddenAt=0,pinTries=0,pinWaitUntil=0,pinEntry='';
+function lockNow(){if(!db||!db.settings.pinHash||locked)return;locked=true;pinEntry='';$('#lock').hidden=false;drawLock('')}
+function drawLock(msg){$('#lock').innerHTML=`<div class="lockbox"><b class="brand-l">Nephro<span>Rx</span></b><p>Enter your PIN</p><div class="dots">${[0,1,2,3].map(i=>`<span class="${i<pinEntry.length?'on':''}"></span>`).join('')}</div>
+  <p class="hint" id="lockmsg" role="status">${esc(msg||'')}</p><div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button class="key" data-pin="${k}">${k}</button>`).join('')}</div>
+  <button class="btn ghost sm" data-a="pinForgot">Forgot PIN?</button><div id="pinreset"></div></div>`}
+async function pinKey(k){if(Date.now()<pinWaitUntil){drawLock(`Too many tries. Wait ${Math.ceil((pinWaitUntil-Date.now())/1000)} seconds.`);return}
+  if(k==='⌫')pinEntry=pinEntry.slice(0,-1);else if(pinEntry.length<4)pinEntry+=k;drawLock('');
+  if(pinEntry.length===4){const ok=(await pinHash(pinEntry))===db.settings.pinHash;if(ok){locked=false;pinTries=0;$('#lock').hidden=true;lastAct=Date.now()}
+    else{pinTries++;pinEntry='';if(pinTries>=5){pinWaitUntil=Date.now()+30000;pinTries=0}drawLock('Wrong PIN. Try again.')}}}
+setInterval(()=>{if(db&&db.settings.pinHash&&!locked&&Date.now()-lastAct>(+db.settings.pinIdle||5)*60000)lockNow()},15000);
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},true));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>60000)lockNow()});
+
 /* ---------- events ---------- */
 function setStatus(t){const el=$('#status');if(el)el.textContent=t}
 document.addEventListener('click',e=>{
+  const k=e.target.closest('[data-pin]');if(k){pinKey(k.dataset.pin);return}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;const v=curVisit&&cur.pid?curVisit():null;const p=P(cur.pid);
   switch(a){
   case 'newPatient':patientForm();break;
@@ -1251,13 +1506,45 @@ document.addEventListener('click',e=>{
   case 'saveSettings':['dr','quals','reg','clinic','address','phone','timings','footer','website','appLink','bookLink'].forEach(k=>db.settings[k]=$('#s_'+k).value.trim());
     ['website','appLink','bookLink'].forEach(k=>db.settings[k]=cleanUrl(db.settings[k]));
     db.settings.linksOnRx=$('#s_linksOnRx').checked;db.settings.linksOnWa=$('#s_linksOnWa').checked;
+    db.settings.feeNew=parseFloat($('#s_feeNew').value)||0;db.settings.feeFollow=parseFloat($('#s_feeFollow').value)||0;
     db.settings.defaultLang=$('#s_defaultLang').value;db.settings.autoRepeat=$('#s_autoRepeat').checked;save();closeModal();break;
   case 'copyLink':{const t=$('#lk_tpl').textContent;const st=$('#lk_st');
     if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>st.textContent='Copied',()=>{getSelection().selectAllChildren($('#lk_tpl'));st.textContent='Selected: copy it from the menu'});
     else{getSelection().selectAllChildren($('#lk_tpl'))}break}
   case 'exportCsv':offerFile('nephrorx-patients-'+today()+'.csv',patientsCSV(),'text/csv',$('#csv_st'));break;
-  case 'export':$('#bk').textContent='Preparing the backup (including photos)…';doBackup($('#bk'));break;
-  case 'delSample':db.patients=db.patients.filter(x=>!x.sample);db.visits=db.visits.filter(x=>x.patientId!=='sample1');save();closeModal();if(cur.pid==='sample1'){cur.pid=null;renderEmpty()}renderList();break;
+  case 'today':showToday();break;
+  case 'pay':{const m=b.dataset.m;const fee=m==='Waived'?0:(parseFloat($('#b_fee').value)||defaultFee(v));
+    if(m!=='Waived'&&!(fee>0)){setStatus('Enter the fee first (or tap No charge)');$('#b_fee').focus();break}const bill={fee,mode:m,at:new Date().toISOString()};
+    if(m!=='Waived'){const n=db.settings.nextReceipt||1;bill.no='R-'+String(n).padStart(5,'0');db.settings.nextReceipt=n+1}v.bill=bill;touchVisit();renderBill();setStatus(m==='Waived'?'Marked no charge':`Paid ${money(fee)} by ${m}`);break}
+  case 'unpay':v.bill={fee:v.bill&&v.bill.fee};touchVisit();renderBill();break;
+  case 'receipt':openModal(`<div class="row" style="justify-content:space-between"><h3>Receipt</h3><div class="row"><button class="btn pri" data-a="pdf" data-kind="receipt">PDF</button><button class="btn" data-a="printReceipt">Print</button><button class="btn" data-a="close">Close</button></div></div><div style="overflow-x:auto">${receiptHTML()}</div>`,true);break;
+  case 'printReceipt':doPrint('receipt');break;
+  case 'pinForgot':$('#pinreset').innerHTML=`<p class="hint">Type your registration number exactly as in Clinic settings (or the clinic phone number) to remove the PIN.</p><input class="inp" id="pin_rec" autocomplete="off"><button class="btn sm" data-a="pinReset" style="margin-top:6px">Remove PIN</button>`;break;
+  case 'pinReset':{const norm=x=>String(x||'').replace(/[^a-z0-9]/gi,'').toLowerCase();const t=norm($('#pin_rec').value);const s=db.settings;
+    if(t&&(t===norm(s.reg)||t===norm(s.phone).slice(-10)||t===norm(s.phone))){delete s.pinHash;save();locked=false;$('#lock').hidden=true;setStatus('PIN removed. Set a new one in Clinic settings.')}else drawLock('That does not match.');break}
+  case 'pinSet':{const a=$('#pin_a').value,c=$('#pin_b').value;const st=$('#pin_st');if(!/^\d{4}$/.test(a)){st.textContent='The PIN must be 4 digits.';break}if(a!==c){st.textContent='The two PINs are different.';break}
+    db.settings.pinSalt=uid();pinHash(a).then(h=>{db.settings.pinHash=h;db.settings.pinIdle=+$('#pin_idle').value||5;save();st.textContent='PIN set. The app locks after '+db.settings.pinIdle+' minutes without use, and when you come back to it.';$('#pin_a').value=$('#pin_b').value=''});break}
+  case 'pinOff':delete db.settings.pinHash;save();$('#pin_st').textContent='PIN removed.';break;
+  case 'sigDel':delete db.settings.sigImg;save();$('#sigprev').innerHTML='';break;
+  case 'logoDel':delete db.settings.logoImg;save();$('#logoprev').innerHTML='';break;
+  case 'addStage':{if(isLocked(v)){setStatus('Amend this visit first');break}const k=kdigo(p);if(k&&!v.diagnosis.includes(k.text)){v.diagnosis.push(k.text);touchVisit();renderDx()}break}
+  case 'openDup':closeModal();openPatient(b.dataset.id);break;
+  case 'amend':{cur.unlocked=v.id;v.amended=v.amended||[];if(v.amended[v.amended.length-1]!==today())v.amended.push(today());touchVisit();renderSheet();setStatus('You can now amend this visit');break}
+  case 'delVisit':{if(!arm(b,`Tap again to delete the ${dmy(v.date)} visit`))break;const id=v.id;db.visits=db.visits.filter(x=>x.id!==id);dirty.dv.add(id);reindex();save();cur.vid=null;openPatient(cur.pid);setStatus('Visit deleted');break}
+  case 'delPatient':{const nv=visitsOf(p.id).length;FDB.byPatient(p.id).catch(()=>[]).then(fs=>openModal(`<h3>Delete ${esc(p.name)}?</h3>
+     <p>This permanently deletes the patient, ${nv} visit${nv===1?'':'s'}, all lab values and ${fs.length} photo${fs.length===1?'':'s'}. It cannot be undone.</p>
+     <p class="hint">Use it for a duplicate registration, or when a patient asks for their data to be erased (DPDP Act). Make a backup first if you may need the records.</p>
+     <div class="mrow"><button class="btn" data-a="close">Cancel</button><button class="btn danger pri" data-a="delPatient2">Delete permanently</button></div>`));break}
+  case 'delPatient2':{const pid=cur.pid;db.visits.filter(x=>x.patientId===pid).forEach(x=>dirty.dv.add(x.id));dirty.dp.add(pid);
+    db.visits=db.visits.filter(x=>x.patientId!==pid);db.patients=db.patients.filter(x=>x.id!==pid);reindex();
+    FDB.byPatient(pid).then(fs=>Promise.all(fs.map(f=>FDB.del(f.id)))).catch(()=>{});flush();
+    cur={pid:null,vid:null,draft:null};closeModal();renderList();renderEmpty();setStatus('Patient deleted');break}
+  case 'exportRec':backupRecords($('#bk'));break;
+  case 'exportPh':backupPhotos($('#bk'));break;
+  case 'restoreGo':doRestore();break;
+  case 'restorePh':{const d=pendingRestore;pendingRestore=null;restoreFiles(d&&d.files).then(n=>{$('#bk').textContent=`Added ${n} photos.`;renderFiles()});break}
+  case 'restoreNo':pendingRestore=null;$('#bk').textContent='Restore cancelled.';break;
+  case 'delSample':db.patients.filter(x=>x.sample).forEach(x=>dirty.dp.add(x.id));db.visits.filter(x=>x.patientId==='sample1').forEach(x=>dirty.dv.add(x.id));db.patients=db.patients.filter(x=>!x.sample);db.visits=db.visits.filter(x=>x.patientId!=='sample1');reindex();save();closeModal();if(cur.pid==='sample1'){cur.pid=null;renderEmpty()}renderList();break;
   }
 });
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeModal()});
@@ -1276,7 +1563,7 @@ document.addEventListener('input',e=>{
   if(t.dataset.f){const path=t.dataset.f.split('.');if(path.length===2)v[path[0]][path[1]]=t.value;else v[path[0]]=t.value;
     if(path[1]==='wt'||path[1]==='ht')$('#v_bmi').value=bmi(v);touchVisit();return}
   if(t.dataset.lab){const d=t.dataset.lab,k=t.dataset.k;p.labs[d]=p.labs[d]||{};if(t.value.trim())p.labs[d][k]=t.value.trim();else delete p.labs[d][k];
-    const td=t.parentElement;const test=allTests().find(x=>x.k===k);td.classList.remove('hi','lo','new');const f=flag(test,t.value);if(f)td.classList.add(f);
+    const td=t.parentElement;const test=allTests().find(x=>x.k===k);td.classList.remove('hi','lo','new');const f=flag(test,t.value,p.sex);if(f)td.classList.add(f);
     if(k==='cr'){const eg=document.getElementById('eg_'+d);if(eg){const val=labVal(p,d,'egfr');eg.textContent=val;eg.className='calc '+flag(TESTS[1],val)}}
     save();return}
   if(t.dataset.rx){v.rx[+t.dataset.rx][t.dataset.rf]=t.value;touchVisit();return}
@@ -1293,6 +1580,10 @@ document.addEventListener('change',e=>{const t=e.target;
     r[t.dataset.rf]=val||({freq:'1-0-0',timing:'After food',dur:'1 month'}[t.dataset.rf]);noteDrug(r);touchVisit();renderRx();return}
   if(t.dataset.rx&&t.tagName==='SELECT'){const r=curVisit().rx[+t.dataset.rx];r[t.dataset.rf]=t.value;noteDrug(r);touchVisit()}
   if(t.dataset.rx&&(t.dataset.rf==='brand'||t.dataset.rf==='drug')){const r=curVisit().rx[+t.dataset.rx];if(r&&r.drug){if(!drugPool().some(d=>d[0]===r.drug))db.settings.myDrugs.unshift([r.drug,r.freq,r.timing,r.dur]);noteDrug(r)}}
+  if(t.dataset.rp&&cur.pid){const p=P(cur.pid);p.renal=p.renal||{type:'none'};const path=t.dataset.rp.split('.');
+    if(path.length===1){p.renal.type=t.value;$('#renalbox').innerHTML=renalHTML(p)}else{p.renal[path[0]]=p.renal[path[0]]||{};p.renal[path[0]][path[1]]=t.value.trim()}
+    save();const sm=$('#renalsum');if(sm)sm.textContent=renalSummary(p)}
+  if(t.id==='b_fee'){const v=curVisit();const n=parseFloat(t.value);v.bill=Object.assign({},v.bill||{},{fee:isNaN(n)?null:n});touchVisit()}
   if(t.id==='rf_name'){const d=refDoctors().find(x=>x.name.toLowerCase()===t.value.trim().toLowerCase());if(d&&d.spec&&!$('#rf_spec').value)$('#rf_spec').value=d.spec}
   if(t.dataset.pp){const o=printOpts();const k=t.dataset.pp;o[k]=t.type==='checkbox'?t.checked:(/^(labN|mSide|mTop|mBottom)$/.test(k)?+t.value:t.value);db.settings.print=o;save();const b=$('#paperbox');if(b)b.innerHTML=rxHTML();const pk=$('#pp_pick');if(pk)pk.innerHTML=pickChips()}
   if(t.id==='tpl'&&t.value){const tp=db.settings.templates.find(x=>x.id===t.value),v=curVisit();const have=new Set(v.rx.map(r=>r.drug));
@@ -1308,10 +1599,14 @@ document.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter')retu
 });
 
 try{if(!framed&&navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-renderList();
-if(!storageOK)setStatus('Browser storage is off');
-renderEmpty();
-handleLink();
+try{if(OWN&&'serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+(async function boot(){
+  $('#main').innerHTML='<div class="empty"><p class="hint">Opening your records…</p></div>';
+  db=await openStore();prepDb();if(db.settings.pinHash)lockNow();
+  if(storeMode==='idb'&&dirty.all)await flush();
+  if(storeMode==='ls'){try{localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test')}catch(e){storageOK=false}}
+  renderList();renderEmpty();backupPill();handleLink();
+})();
 })();
 </script>
 </body></html>

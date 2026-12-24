@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "sh build.sh",
-    "test": "sh build.sh && node tests/smoke.js"
+    "test": "sh build.sh && node tests/smoke.js && node tests/records.js && node tests/clinical.js && node tests/practice.js && node tests/offline.js"
   },
   "devDependencies": {
     "html2canvas": "1.4.1",
