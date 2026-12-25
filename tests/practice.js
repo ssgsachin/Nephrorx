@@ -44,6 +44,19 @@ const iso=d=>new Date(d-new Date().getTimezoneOffset()*6e4).toISOString().slice(
   await pg.keyboard.press('Tab');ok(await act()==='hd.unit','Tab: dropdown to dialysis unit');
   await pg.keyboard.press('Enter');ok(await act()==='hd.access','Return: unit to access dropdown');
   await pg.click('.actions [data-a=preview]');ok((await pg.textContent('#paperbox')).includes('Haemodialysis 3×/week')&&(await pg.textContent('#paperbox')).includes('dry weight 58 kg'),'dialysis details printed');await pg.click('#modal [data-a=close]');
+  // advice templates
+  await pg.click('#atpls >> text=Low potassium diet');
+  ok(await pg.isVisible('#achips .chip.on >> text=Do not use low-sodium salt substitutes; they contain potassium'),'advice template adds all its points');
+  ok(await pg.isVisible('#atpls .chip.tpl.on >> text=Low potassium diet'),'template shown as added');
+  await pg.click('[data-a=advTplSave]');await pg.fill('#atn_save','My potassium plan');await pg.click('[data-a=advTplSave2]');
+  ok(await pg.isVisible('#atpls >> text=My potassium plan'),'own template saved from current advice');
+  await pg.click('[data-a=advTplEdit]');const tid=await pg.$eval('#atpls .chip.tpl >> nth=-1',e=>e.dataset.id).catch(()=>null);
+  const id=await pg.evaluate(()=>{const b=[...document.querySelectorAll('[data-a=atSave]')].pop();return b.dataset.id});
+  await pg.fill(`#atn_${id}`,'My plan 2');await pg.fill(`#atl_${id}`,'Walk daily\nNo fruit juice');await pg.click(`[data-a=atSave][data-id="${id}"]`);
+  ok((await pg.textContent(`#ats_${id}`)).includes('Saved'),'template edited');
+  await pg.click(`[data-a=atDel][data-id="${id}"]`);await pg.click(`[data-a=atDel][data-id="${id}"]`);await pg.click('#modal [data-a=close]');
+  ok(!(await pg.isVisible('#atpls >> text=My plan 2')),'template deleted');
+  await pg.click('.actions [data-a=preview]');ok((await pg.textContent('#paperbox')).includes('Soak cut vegetables in warm water'),'template advice printed');await pg.click('#modal [data-a=close]');
   // route of administration
   await pg.fill('#drug_q','erythro');await pg.press('#drug_q','Enter');
   const ri=await pg.$$eval('#rxt tr',r=>r.length)-1;

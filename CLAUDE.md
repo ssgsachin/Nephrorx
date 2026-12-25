@@ -29,6 +29,8 @@ result in plain language without code jargon, and ask only when a decision is ge
 - Prescription languages: `TR` table (English + hi, mr, gu, kn, ml, te, or, bn, pa, as), `rxHTML(lang)`, `waText()`.
   Translations of fixed phrases were written by Claude; the owner was asked to have them checked by native speakers.
 - Follow-up: `prefillFromLast()` loads the last visit's medicines, diagnosis and advice into a new visit.
+- Advice templates: `settings.advTpl` (seeded from `ADV_TPL0`, written by Claude; the doctor edits them). Template
+  lines that match `ADVICE[i]` reuse its wording so they print translated.
 - Smart suggestions/templates: `learn()`, `suggestFor()`, `PHR_SEED`; per-field ☆ templates in `settings.pins`;
   medicine usage and usual doses in `settings.drugUse`. All learned on the device, nothing sent anywhere.
 - Scans/photos: IndexedDB `nephrorx-files` (`FDB`), shrunk to 1800 px JPEG; included in backups.

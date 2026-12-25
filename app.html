@@ -161,6 +161,9 @@ code.lk{display:block;padding:8px;background:var(--soft);border-radius:6px;font-
 .btn.danger{border-color:var(--hi);color:var(--hi)}
 .btn.danger.pri{background:var(--hi);color:#fff}
 .lockbar{margin-top:8px}
+.atrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.atrow b{font-size:15px}
+.chip.tpl{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}.chip.tpl.on{background:var(--accent);color:var(--accent-ink)}.chip.tpl .n{font-weight:400;opacity:.75;font-size:12px;margin-left:2px}
+.atedit{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 .dxcard{border-color:var(--accent)}.dxcard>h2{color:var(--accent);font-size:18px}
 .dxsel{font-family:var(--f-head);font-size:20px;font-weight:700;line-height:1.3;margin-bottom:12px;color:var(--ink)}
 .dxcard .chip{font-size:15px;padding:7px 14px;font-weight:500;border-color:var(--muted);color:var(--ink)}.dxcard .chip.on{font-weight:700;color:var(--accent-ink)}
@@ -469,7 +472,7 @@ function seed(){
     patients:[p],visits:[v]};
 }
 let db=null,lostRecords=false;
-function prepDb(){db.settings.templates=db.settings.templates||TEMPLATES0;['phr','pins','drugUse','trans'].forEach(k=>{db.settings[k]=db.settings[k]||{}});reindex()}
+function prepDb(){db.settings.templates=db.settings.templates||TEMPLATES0;if(!db.settings.advTpl)db.settings.advTpl=ADV_TPL0.map(t=>({id:uid(),name:t.name,lines:t.lines.slice()}));['phr','pins','drugUse','trans'].forEach(k=>{db.settings[k]=db.settings[k]||{}});reindex()}
 async function openStore(){
   let x=null;try{x=await DDB.getAll()}catch(e){storeMode='ls'}
   if(x&&x.settings)return {v:1,settings:x.settings,patients:x.patients||[],visits:x.visits||[]};
@@ -590,6 +593,8 @@ function renderSheet(){
     <div class="sugg" id="sugg"></div>
   </section>
   <section class="card vsec"><h2>Advice &amp; follow-up</h2>
+    <div class="atrow"><b>Advice templates</b><span class="hint">tap to add all its points</span><span style="flex:1"></span><button class="btn sm ghost" data-a="advTplSave">Save current advice as template</button><button class="btn sm ghost" data-a="advTplEdit">Edit templates</button></div>
+    <div class="chips" id="atpls" style="margin-bottom:12px"></div>
     <div class="chips" id="achips"></div>
     <div class="row" style="margin-top:8px"><input class="inp" id="adv_add" placeholder="Type other advice and press Enter" style="max-width:480px"></div>
     <div class="grid2" style="margin-top:12px">
@@ -624,7 +629,7 @@ function bmi(v){const w=parseFloat(v.vitals.wt),h=parseFloat(v.vitals.ht)/100;re
 function renderDx(){const v=curVisit();const ds=$('#dxsel');if(ds)ds.innerHTML=v.diagnosis.length?v.diagnosis.map(esc).join(' · '):'<span class="hint" style="font-size:14px;font-weight:400">No diagnosis chosen yet. Tap below or type one.</span>';const base=DIAG.concat(topLearned('dx',DIAG,10));const all=base.concat(v.diagnosis.filter(d=>!base.includes(d)));
   $('#dchips').innerHTML=all.map(d=>`<button class="chip${v.diagnosis.includes(d)?' on':''}" data-a="dx" data-v="${esc(d)}">${esc(d)}</button>`).join('')}
 function renderAdvice(){const v=curVisit();const base=ADVICE.concat(topLearned('adv',ADVICE,10));const all=base.concat(v.advice.filter(d=>!base.includes(d)));
-  $('#achips').innerHTML=all.map(d=>`<button class="chip${v.advice.includes(d)?' on':''}" data-a="adv" data-v="${esc(d)}">${esc(d)}</button>`).join('')}
+  $('#achips').innerHTML=all.map(d=>`<button class="chip${v.advice.includes(d)?' on':''}" data-a="adv" data-v="${esc(d)}">${esc(d)}</button>`).join('');renderAdvTpl()}
 
 function renderLabs(){
   if(labView==='graphs'){renderGraphs();return}
@@ -1520,6 +1525,33 @@ function effOpts(){const pr=printOpts();if(pr.preprinted&&curMode()==='paper'){p
 function modeSel(){return printOpts().preprinted?`<label class="chk" style="margin:4px 0">Show as <select class="inp" id="pv_mode" style="width:auto"><option value="paper"${curMode()==='paper'?' selected':''}>Printed on my clinic paper (top left blank)</option><option value="pdf"${curMode()==='pdf'?' selected':''}>PDF for WhatsApp (with clinic header)</option></select></label>`:''}
 function sigNote(){return imgOK(db.settings.sigImg)?'':'<div class="warn row"><span style="flex:1">Your signature is not set up yet, so it will not print.</span><button class="btn sm" data-a="settings">Add signature</button></div>'}
 
+/* ---------- advice templates: one tap adds a whole set of advice lines ---------- */
+/* Starting templates written by Claude for the doctor to read and edit; lines that match the built-in advice
+   (ADVICE[i]) reuse its wording so they print in the patient's language. */
+const ADV_TPL0=[
+ {name:'CKD diet (not on dialysis)',lines:[ADVICE[0],'Avoid pickles, papad, chutney powders, namkeen, chips and other salty packaged foods',ADVICE[7],'Do not take protein powders or supplements','Avoid cola drinks and packaged or processed foods (high in phosphate)',ADVICE[3],ADVICE[4]]},
+ {name:'Low potassium diet',lines:[ADVICE[2],'Limit banana, orange, mosambi, chikoo and kiwi; small portions of apple, papaya or pear are better','Soak cut vegetables in warm water for 1–2 hours, then boil and throw away the water before cooking','Limit tomatoes, potatoes and green leafy vegetables unless soaked and boiled as above','Do not use low-sodium salt substitutes; they contain potassium']},
+ {name:'Dialysis patient diet',lines:['Fluid: yesterday’s urine output plus 500 mL a day, counting tea, milk, dal and soups','Weight gain between dialysis sessions should be less than 2 kg',ADVICE[0],ADVICE[2],'Protein 1 to 1.2 g per kg body weight a day: egg whites, paneer, dal or chicken','Take phosphate binder tablets with meals','Protect the fistula arm: no BP cuff, injections or tight clothing on that arm','Do not miss any dialysis session']},
+ {name:'Kidney stone prevention',lines:['Drink enough water to pass at least 2.5 litres of urine a day (urine should look pale)',ADVICE[0],'Limit non-vegetarian food, especially red meat, organ meat and seafood','Do not cut down calcium: take milk, curd or buttermilk daily','Limit spinach, beetroot, nuts, chocolate and strong tea','Have nimbu pani (lemon water, without salt) daily','Avoid soft drinks and packaged juices']},
+ {name:'High uric acid / gout',lines:['Avoid alcohol, especially beer','Limit red meat, organ meat and seafood','Avoid sugary drinks and packaged fruit juices','Drink plenty of water unless you have been told to restrict fluids','Keep your weight in the healthy range']},
+ {name:'Diabetic kidney disease',lines:['Avoid sugar, sweets, mithai and sweetened drinks','Prefer jowar, bajra, ragi or brown rice to maida and white rice',ADVICE[6],ADVICE[5],'Check your feet daily for cuts or wounds and wear soft footwear',ADVICE[0],ADVICE[3]]},
+ {name:'Kidney transplant care',lines:['Take tacrolimus and all transplant medicines at the same times every day; never skip or stop them','On blood test days, give the tacrolimus level sample before the morning dose','Avoid grapefruit and pomelo (chakotra)','Wash hands often and avoid people with infections, especially in the first few months','Eat freshly cooked food; avoid raw salads, street food and unboiled water',ADVICE[3],ADVICE[4],'Use sunscreen and cover up in strong sun','Report fever, less urine, swelling or pain over the transplanted kidney at once']},
+ {name:'Nephrotic syndrome',lines:[ADVICE[0],'Check your weight every morning and write it down','Report more swelling, frothy urine, fever or breathlessness','Normal protein diet; do not take protein powders','Do not stop steroid tablets suddenly']},
+ {name:'Fluid restriction',lines:[ADVICE[1],'Count tea, milk, dal, soups and curd as fluid','Use a small cup; sucking ice chips or a slice of lime helps thirst','Check weight daily; report a gain of more than 1 kg in a day']}
+];
+function advTpls(){return db.settings.advTpl}
+function renderAdvTpl(){const box=$('#atpls');if(!box)return;const v=curVisit();
+  box.innerHTML=advTpls().map(t=>{const all=t.lines.length&&t.lines.every(l=>v.advice.includes(l));return `<button class="chip tpl${all?' on':''}" data-a="advTpl" data-id="${t.id}" title="${esc(t.lines.join('\n'))}">${all?'✓':'+'} ${esc(t.name)} <span class="n">${t.lines.length}</span></button>`}).join('')||'<span class="hint">No templates yet.</span>'}
+function advTplEditor(){const L=advTpls();openModal(`<h3>Advice templates</h3>
+  <p class="hint">Each line becomes one advice point on the prescription. In Advice, tap a template to add all its lines; tap a single line there to remove it.
+  The starting templates were written by Claude: read and change them to match your own advice.</p>
+  <div id="atlist">${L.map(t=>`<div class="atedit"><input class="inp" id="atn_${t.id}" value="${esc(t.name)}" aria-label="Template name"><textarea class="inp" id="atl_${t.id}" rows="${Math.min(10,Math.max(3,t.lines.length+1))}" aria-label="Lines, one per line">${esc(t.lines.join('\n'))}</textarea>
+    <div class="row"><button class="btn sm" data-a="atSave" data-id="${t.id}">Save changes</button><button class="btn sm danger" data-a="atDel" data-id="${t.id}">Delete template</button><span class="hint" id="ats_${t.id}"></span></div></div>`).join('')}</div>
+  <h3 style="font-size:16px;margin-top:8px">New template</h3>
+  <input class="inp" id="atn_new" placeholder="Name, e.g. Heart failure diet"><textarea class="inp" id="atl_new" rows="4" placeholder="One advice point per line"></textarea>
+  <div class="mrow"><button class="btn" data-a="close">Done</button><button class="btn pri" data-a="atAdd">Add template</button></div>`,true)}
+const linesOf=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,40).map(x=>x.slice(0,240));
+
 /* ---------- events ---------- */
 function setStatus(t){const el=$('#status');if(el)el.textContent=t}
 document.addEventListener('click',e=>{
@@ -1615,6 +1647,15 @@ document.addEventListener('click',e=>{
     else{getSelection().selectAllChildren($('#lk_tpl'))}break}
   case 'exportCsv':offerFile('nephrorx-patients-'+today()+'.csv',patientsCSV(),'text/csv',$('#csv_st'));break;
   case 'today':showToday();break;
+  case 'advTpl':{const t=advTpls().find(x=>x.id===b.dataset.id);if(!t)break;let n=0;t.lines.forEach(l=>{if(!v.advice.includes(l)){v.advice.push(l);n++}});touchVisit();renderAdvice();setStatus(n?`Added ${n} advice point${n>1?'s':''} from “${t.name}”`:`“${t.name}” is already added`);break}
+  case 'advTplSave':{if(!v.advice.length){setStatus('Choose or type some advice first, then save it as a template');break}
+    openModal(`<h3>Save advice as a template</h3><p class="hint">${v.advice.length} advice point${v.advice.length>1?'s':''} will be saved.</p><label class="f">Template name<input class="inp" id="atn_save" autofocus placeholder="e.g. My CKD 4 advice"></label><div class="mrow"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="advTplSave2">Save template</button></div>`);break}
+  case 'advTplSave2':{const nm=$('#atn_save').value.trim();if(!nm)break;advTpls().push({id:uid(),name:nm.slice(0,60),lines:v.advice.slice()});save();closeModal();renderAdvice();setStatus(`Template “${nm}” saved`);break}
+  case 'advTplEdit':advTplEditor();break;
+  case 'atSave':{const t=advTpls().find(x=>x.id===b.dataset.id);if(!t)break;const nm=$('#atn_'+t.id).value.trim(),ls=linesOf($('#atl_'+t.id).value);
+    if(!nm||!ls.length){$('#ats_'+t.id).textContent='Give it a name and at least one line.';break}t.name=nm.slice(0,60);t.lines=ls;save();$('#ats_'+t.id).textContent='Saved.';renderAdvice();break}
+  case 'atDel':{if(!arm(b,'Tap again to delete'))break;db.settings.advTpl=advTpls().filter(x=>x.id!==b.dataset.id);save();advTplEditor();renderAdvice();break}
+  case 'atAdd':{const nm=$('#atn_new').value.trim(),ls=linesOf($('#atl_new').value);if(!nm||!ls.length){$('#atn_new').focus();break}advTpls().push({id:uid(),name:nm.slice(0,60),lines:ls});save();advTplEditor();renderAdvice();break}
   case 'vacAdd':{const vv=$('#vc_v').value.trim();if(!vv){setStatus('Type or choose the vaccine first');$('#vc_v').focus();break}
     p.vacc=p.vacc||[];p.vacc.push({id:uid(),v:vv,dose:$('#vc_dose').value.trim(),date:validISO($('#vc_date').value)?$('#vc_date').value:'',note:$('#vc_note').value.trim()});markP(p.id);save();$('#vaccbox').innerHTML=vaccHTML(p);setStatus('Vaccination added');$('#vc_v').focus();break}
   case 'vacDel':{if(!arm(b,'tap again'))break;p.vacc=(p.vacc||[]).filter(x=>x.id!==b.dataset.id);markP(p.id);save();$('#vaccbox').innerHTML=vaccHTML(p);break}
